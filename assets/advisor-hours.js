@@ -63,7 +63,7 @@
         var r = hoursByWeek[wk];
         var t = targetFor(p);
         var cells = COLUMNS.map(function (c) {
-          var v = r ? num(r[c.key]) : null;
+          var v = ((num(t[c.key]) || 0) > 0 && r) ? num(r[c.key]) : null;
           return '<td>' + (v === null ? "—" : v + " h") + '</td>';
         }).join("");
         return '<tr><td>' + wk + '</td><td>' + esc(p.week_of) + '</td><td>' + esc(p.focus) + '</td>' +
@@ -72,10 +72,12 @@
       var logged = 0, planned = 0, n = 0;
       plan.forEach(function (p) {
         var r = hoursByWeek[p.week];
-        if (r && COLUMNS.some(function (c) { return (num(r[c.key]) || 0) > 0; })) {
-          var h = num(r.hours);
-          logged += (h === null ? M.sumRow(r) : h);
-          planned += M.weekTargetTotal(targetFor(p));
+        var tg = targetFor(p);
+        var activeSum = 0;
+        COLUMNS.forEach(function (c) { if ((num(tg[c.key]) || 0) > 0) activeSum += num(r ? r[c.key] : null) || 0; });
+        if (r && activeSum > 0) {
+          logged += activeSum;
+          planned += M.weekTargetTotal(tg);
           n++;
         }
       });
