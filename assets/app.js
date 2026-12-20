@@ -246,6 +246,7 @@
   }
 
   window.caseBoot = boot;
+  window.caseRender = render;
 
   /* ---------- workbook (.xlsx) support ----------
      Converts a Student Case Dashboard backbone workbook into the same object
