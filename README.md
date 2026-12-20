@@ -12,7 +12,7 @@ Pure HTML/CSS/JavaScript — no build step, no server. It ships with demo data a
 | `planning.html` | Planning dashboard page |
 | `assets/planning.js` | Renders the planning page; handles **Load data** |
 | `data/planning-example.js` | Demo planning data (fictional student) |
-| `assets/styles.css` | Layout and colours |
+| `assets/styles.css` | Layout and colors |
 | `assets/app.js` | Renders the dashboard; handles **Load data** |
 | `data/example.json` | Demo student (Mei Lin, fictional) |
 | `data/example.js` | Same demo wrapped for opening the page from disk |
