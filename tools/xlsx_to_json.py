@@ -68,6 +68,9 @@ def main():
     data = {
         "profile": {
             "name": p.get("Student name", ""),
+            "name_zh": p.get("Name (Chinese)", ""),
+            "school": p.get("School", ""),
+            "major": p.get("Major", ""),
             "manager": p.get("Case manager", ""),
             "grade": p.get("Grade", ""),
             "season": p.get("Season", ""),
