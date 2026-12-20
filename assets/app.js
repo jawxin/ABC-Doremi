@@ -64,7 +64,7 @@
     renderMilestones(data.milestones || []);
     renderRisks(data.risks || []);
     renderActions(data.actions || []);
-    renderGantt(data.plan || [], data.blackouts || []);
+    renderGantt(data.plan || [], data.blackouts || [], Array.isArray(data.ganttActs) ? data.ganttActs : null);
     renderWeeks(data.weekly || [], p);
     renderSummer(data);
 
@@ -129,7 +129,10 @@
     return i;
   }
 
-  function renderGantt(plan, blackouts) {
+  function ganttWeekStart(w) { return new Date(2026, 11, 28 + (w - 1) * 7); }
+
+  function renderGantt(plan, blackouts, acts) {
+    if (acts) { renderActivityGantt(acts, blackouts || []); return; }
     // visible months: from the earliest plan or blackout month to the latest
     var lo = -1, hi = -1;
     (plan || []).forEach(function (row) {
@@ -176,6 +179,96 @@
     }).join("");
 
     $("gantt").innerHTML = head + rows + "</div>";
+  }
+
+  /* Activities-driven Gantt: Dec 2026 - Dec 2027, bars = weeks with a target,
+     per-week target strip, completed greyed, exam bands, now line. */
+  function renderActivityGantt(allActs, blackouts) {
+    var GM = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    var T0 = new Date(2026, 11, 1).getTime();
+    var T1 = new Date(2028, 0, 1).getTime();
+    var TOTAL = T1 - T0;
+    var months = [];
+    for (var yy = 2026, mm = 11; ; mm = (mm + 1) % 12) {
+      if (mm === 0) yy += 1;
+      months.push({ y: yy, m: mm });
+      if (yy === 2027 && mm === 11) break;
+    }
+    var n = months.length;
+    var mlabel = function (mo, i) {
+      if (i === 0) return "Dec '26";
+      if (i === n - 1) return "Dec '27";
+      return GM[mo.m];
+    };
+    var head = '<div class="gantt-grid">' +
+      '<div class="gantt-head-row"><div></div><div class="gantt-months" style="display:grid;grid-template-columns:repeat(' + n + ',1fr)">' +
+      months.map(function (mo, i) { return "<div>" + mlabel(mo, i) + "</div>"; }).join("") + '</div><div></div></div>';
+    var monthPos = function (label) {
+      var t = String(label || "").trim().slice(0, 3).toLowerCase();
+      for (var i = 0; i < n; i++) if (GM[months[i].m].toLowerCase() === t) return i;
+      return -1;
+    };
+    var bandsHtml = function (withLabels) {
+      var out = "";
+      blackouts.forEach(function (b) {
+        var i = monthPos(b.month);
+        if (i < 0) return;
+        out += '<div class="band" style="left:' + (i / n * 100) + '%;width:' + (100 / n) + '%">' +
+          (withLabels ? '<div class="band-label">' + esc(b.label) + '</div>' : "") + '</div>';
+      });
+      return out;
+    };
+    var now = Date.now();
+    var nowPct = (now >= T0 && now <= T1) ? ((now - T0) / TOTAL * 100) : null;
+    var acts = (allActs || []).filter(function (a) { return a.status !== "pending"; });
+    var rowsHtml = "";
+    var idx = 0;
+    acts.forEach(function (a) {
+      var tg = a.targets || [];
+      var firstW = 0, lastW = 0, mn = null, mx = null;
+      for (var w = 1; w <= 53; w++) {
+        var v = Number(tg[w - 1]) || 0;
+        if (v > 0) {
+          if (!firstW) firstW = w;
+          lastW = w;
+          if (mn === null || v < mn) mn = v;
+          if (mx === null || v > mx) mx = v;
+        }
+      }
+      if (!firstW) return;
+      var sDate = ganttWeekStart(firstW);
+      var eDate = new Date(ganttWeekStart(lastW).getTime() + 7 * 86400000);
+      var left = (sDate.getTime() - T0) / TOTAL * 100;
+      var width = (eDate.getTime() - sDate.getTime()) / TOTAL * 100;
+      var done = a.status === "completed";
+      var col = done ? "#b9c2ce" : ("var(--" + esc(a.color || "blue") + ")");
+      var desc = String(a.description || a.category || "").trim();
+      if (desc.length > 72) desc = desc.slice(0, 70) + "…";
+      var strip = '<div class="gantt-strip">';
+      for (var w2 = 1; w2 <= 53; w2++) {
+        var tv = Number(tg[w2 - 1]) || 0;
+        if (!tv) continue;
+        var x0 = (ganttWeekStart(w2).getTime() - T0) / TOTAL * 100;
+        var wpc = 7 * 86400000 / TOTAL * 100;
+        var h = 2 + (tv / mx) * 6;
+        strip += '<i style="left:' + x0 + '%;width:' + wpc + '%;height:' + h.toFixed(1) + 'px;background:' + col + '"></i>';
+      }
+      strip += '</div>';
+      var hoursLabel = (mn === mx ? String(mn) : mn + "→" + mx) + '<small>h / wk</small>';
+      var nowLine = nowPct === null ? "" : '<div class="gantt-now" style="left:' + nowPct + '%;">' + (idx === 0 ? '<b>now</b>' : '') + '</div>';
+      rowsHtml += '<div class="gantt-row"><div class="gantt-track"><b' + (done ? ' class="is-done"' : '') + '>' +
+        esc(a.name) + (done ? ' ✓' : '') + '</b><span>' + esc(desc) + '</span></div>' +
+        '<div class="gantt-lane">' + bandsHtml(idx === 0) +
+        '<div class="gantt-bar' + (done ? ' is-done' : '') + '" style="left:' + left + '%;width:' + width + '%;background:' + col + '"></div>' +
+        strip + nowLine + '</div>' +
+        '<div class="gantt-hours">' + (done ? '' : '') + hoursLabel + '</div></div>';
+      idx += 1;
+    });
+    if (!idx) {
+      rowsHtml = '<div class="gantt-row"><div class="gantt-track"><b>No scheduled activities yet</b>' +
+        '<span>Add an activity with a weekly target in Activities.</span></div><div class="gantt-lane"></div><div class="gantt-hours"></div></div>';
+    }
+    $("gantt").innerHTML = head + rowsHtml + "</div>";
   }
 
   function renderWeeks(weekly, p) {
