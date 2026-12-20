@@ -1,4 +1,4 @@
-/* Advisor view: read-only weekly hours for the selected student. */
+/* Advisor view: read-only weekly hours + editable weekly target hours (per track) for the selected student. */
 (function () {
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -6,12 +6,15 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
+  function num(v) { return (v === null || v === undefined || v === "") ? null : Number(v); }
 
   window.initAdvisorHours = function (email, data) {
     var sb = window.supabaseClient;
-    if (!sb || !email) return;
-    var old = $("advisor-hours-card");
-    if (old) old.remove();
+    var M = window.hoursModel;
+    if (!sb || !M || !email) return;
+    var COLUMNS = M.COLUMNS;
+    var oldH = $("advisor-hours-card"); if (oldH) oldH.remove();
+    var oldT = $("targets-card"); if (oldT) oldT.remove();
 
     var plan = (data && data.weeklyPlan) || [];
     if (!plan.length) {
@@ -23,48 +26,115 @@
 
     var name = (data && data.profile && data.profile.name) || email;
     var main = document.querySelector("main.page");
-    var sec = document.createElement("section");
-    sec.className = "card";
-    sec.id = "advisor-hours-card";
-    sec.innerHTML = '<div class="card-head"><h2>Weekly check-in · hours completed</h2>' +
+    var headCols = COLUMNS.map(function (c) { return '<th>' + esc(c.label) + '</th>'; }).join("");
+
+    // ---- read-only hours card
+    var hs = document.createElement("section");
+    hs.className = "card";
+    hs.id = "advisor-hours-card";
+    hs.innerHTML = '<div class="card-head"><h2>Weekly check-in · hours completed</h2>' +
       '<span class="legend-note">view only · ' + esc(name) + '</span></div>' +
       '<div class="table-wrap" style="max-height:380px;overflow:auto;">' +
-      '<table class="hours-table"><thead><tr><th>Week</th><th>Week of</th><th>Focus</th><th>Target</th><th>Hours completed</th></tr></thead>' +
-      '<tbody id="advisor-hours-body"></tbody></table></div>' +
+      '<table class="hours-table compact"><thead><tr><th>Week</th><th>Week of</th><th>Focus</th><th>Target</th>' +
+      headCols + '</tr></thead><tbody id="advisor-hours-body"></tbody></table></div>' +
       '<div id="advisor-hours-total" class="hours-total"></div>';
-    main.appendChild(sec);
+    main.appendChild(hs);
 
-    var actual = {};
-    function totalLine() {
-      var sum = 0, tgt = 0, n = 0;
-      plan.forEach(function (w) {
-        var v = actual[w.week];
-        if (v !== undefined && v !== null && v !== "") {
-          sum += Number(v) || 0;
-          tgt += Number(w.target) || 0;
+    // ---- editable targets card
+    var ts = document.createElement("section");
+    ts.className = "card";
+    ts.id = "targets-card";
+    ts.innerHTML = '<div class="card-head"><h2>Weekly target hours</h2>' +
+      '<span class="legend-note">editable · ' + esc(name) + ' · changes save automatically</span></div>' +
+      '<div class="table-wrap" style="max-height:380px;overflow:auto;">' +
+      '<table class="hours-table compact"><thead><tr><th>Week</th><th>Week of</th><th>Focus</th>' +
+      headCols + '<th>Total</th></tr></thead><tbody id="targets-body"></tbody></table></div>' +
+      '<div class="hours-total">Targets start from Abner\'s weekly rhythm — edit any cell; the track bars and the target column update automatically.</div>';
+    main.appendChild(ts);
+
+    var hoursByWeek = {};
+    var targetsByWeek = {};
+
+    function targetFor(wk) { return targetsByWeek[wk] || M.defaultTargets(wk); }
+
+    function drawHours() {
+      $("advisor-hours-body").innerHTML = plan.map(function (p) {
+        var wk = p.week;
+        var r = hoursByWeek[wk];
+        var t = targetFor(wk);
+        var cells = COLUMNS.map(function (c) {
+          var v = r ? num(r[c.key]) : null;
+          return '<td>' + (v === null ? "—" : v + " h") + '</td>';
+        }).join("");
+        return '<tr><td>' + wk + '</td><td>' + esc(p.week_of) + '</td><td>' + esc(p.focus) + '</td>' +
+          '<td data-target-week="' + wk + '">' + M.weekTargetTotal(t) + ' h</td>' + cells + '</tr>';
+      }).join("");
+      var logged = 0, planned = 0, n = 0;
+      plan.forEach(function (p) {
+        var r = hoursByWeek[p.week];
+        if (r && COLUMNS.some(function (c) { return (num(r[c.key]) || 0) > 0; })) {
+          var h = num(r.hours);
+          logged += (h === null ? M.sumRow(r) : h);
+          planned += M.weekTargetTotal(targetFor(p.week));
           n++;
         }
       });
       $("advisor-hours-total").textContent = n
-        ? "Logged " + n + " week" + (n === 1 ? "" : "s") + " · " + (Math.round(sum * 10) / 10) + " h of " + tgt + " h target."
+        ? "Logged " + (Math.round(logged * 10) / 10) + " h across " + n + " week" + (n === 1 ? "" : "s") +
+          " · " + (Math.round(planned * 10) / 10) + " h target for those weeks."
         : "No hours logged yet.";
     }
 
-    sb.from("hours").select("week,hours").eq("student_email", email.toLowerCase()).then(function (res) {
-      if (res.error) {
-        $("advisor-hours-total").textContent = "Could not load hours: " + (res.error.message || res.error);
-        return;
-      }
-      (res.data || []).forEach(function (r) {
-        if (r.hours !== null && r.hours !== undefined) actual[r.week] = r.hours;
-      });
-      $("advisor-hours-body").innerHTML = plan.map(function (w) {
-        var v = actual[w.week];
-        var shown = (v === undefined || v === null || v === "") ? "—" : (v + " h");
-        return '<tr><td>' + w.week + '</td><td>' + esc(w.week_of) + '</td><td>' + esc(w.focus) + '</td>' +
-          '<td>' + (w.target || 0) + ' h</td><td>' + esc(shown) + '</td></tr>';
+    function drawTargets() {
+      $("targets-body").innerHTML = plan.map(function (p) {
+        var wk = p.week;
+        var t = targetFor(wk);
+        var inputs = COLUMNS.map(function (c) {
+          var v = t[c.key];
+          return '<td><input type="number" min="0" step="0.5" class="hours-input target-input" data-week="' + wk +
+            '" data-key="' + c.key + '" value="' + (v === null || v === undefined ? "" : v) + '"></td>';
+        }).join("");
+        return '<tr data-week="' + wk + '"><td>' + wk + '</td><td>' + esc(p.week_of) + '</td><td>' + esc(p.focus) + '</td>' +
+          inputs + '<td data-total-week="' + wk + '">' + M.weekTargetTotal(t) + ' h</td></tr>';
       }).join("");
-      totalLine();
+    }
+
+    function refreshDash() {
+      M.applyToData(data, hoursByWeek, targetsByWeek);
+      if (window.caseRender) window.caseRender(data);
+      drawHours();
+    }
+
+    document.addEventListener("change", function (ev) {
+      var inp = ev.target;
+      if (!inp.classList || !inp.classList.contains("target-input")) return;
+      var wk = Number(inp.dataset.week);
+      var row = targetsByWeek[wk] || (targetsByWeek[wk] = M.defaultTargets(wk));
+      row.week = wk;
+      var raw = inp.value.trim();
+      var val = raw === "" ? 0 : Number(raw);
+      if (isNaN(val) || val < 0) { inp.value = row[inp.dataset.key]; return; }
+      row[inp.dataset.key] = val;
+      var payload = { student_email: email.toLowerCase(), week: wk, updated_at: new Date().toISOString() };
+      COLUMNS.forEach(function (c) { payload[c.key] = num(row[c.key]) || 0; });
+      sb.from("targets").upsert(payload, { onConflict: "student_email,week" }).then(function (res) {
+        if (res.error) { console.error("target save failed", res.error); inp.style.borderColor = "#be3c3c"; }
+        else { inp.style.borderColor = ""; }
+      });
+      var totEl = document.querySelector('[data-total-week="' + wk + '"]');
+      if (totEl) totEl.textContent = M.weekTargetTotal(row) + " h";
+      refreshDash();
+    });
+
+    Promise.all([
+      sb.from("hours").select("week,english,statistics,ig,service,satact,modeling,other,hours").eq("student_email", email.toLowerCase()),
+      sb.from("targets").select("week,english,statistics,ig,service,satact,modeling,other").eq("student_email", email.toLowerCase())
+    ]).then(function (res) {
+      (res[0].data || []).forEach(function (r) { hoursByWeek[Number(r.week)] = r; });
+      (res[1].data || []).forEach(function (r) { targetsByWeek[Number(r.week)] = r; });
+      drawHours();
+      drawTargets();
+      refreshDash();
     });
   };
 })();
