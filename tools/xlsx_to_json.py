@@ -60,6 +60,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("xlsx")
     ap.add_argument("-o", "--out")
+    ap.add_argument("--summer", help="Optional planning workbook with a Summer School sheet")
     args = ap.parse_args()
 
     wb = load_workbook(args.xlsx, data_only=True)
@@ -98,6 +99,29 @@ def main():
         "weekly": [{"week": r[0], "week_of": r[1], "hours": num(r[2]), "target": num(r[3]),
                     "note": r[4], "verified": r[6]} for r in table(wb, "Weekly", 8)],
     }
+
+    if args.summer:
+        wb2 = load_workbook(args.summer, data_only=True)
+        if "Summer School" in wb2.sheetnames:
+            ws2 = wb2["Summer School"]
+            summer = []
+            for r in range(5, ws2.max_row + 1):
+                name = cell(ws2, r, 1)
+                if not name:
+                    continue
+                summer.append({
+                    "name": name,
+                    "focus": cell(ws2, r, 2),
+                    "dates": cell(ws2, r, 3),
+                    "deadline": cell(ws2, r, 4),
+                    "requirements": cell(ws2, r, 5),
+                    "status": cell(ws2, r, 6),
+                    "next": cell(ws2, r, 7),
+                    "link": cell(ws2, r, 8),
+                })
+            data["summer"] = summer
+            data["summerNote"] = ("Not yet decided - early-bird deadlines: Jan 15, 2027 (Cornell) "
+                                  "and Jan 27, 2027 (Wharton); decide before the priority deadline.")
 
     out = json.dumps(data, ensure_ascii=False, indent=2)
     if args.out:
