@@ -115,15 +115,6 @@
       $("ae-kpi-wrap").innerHTML = '<div class="table-wrap" style="max-height:240px;overflow:auto;"><table class="hours-table compact"><thead><tr><th>Label</th><th>Value</th><th>Sub</th><th>Progress (0–1)</th><th>Color</th><th></th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>' +
         '<div style="margin-top:8px;"><button type="button" id="ae-kpi-add" style="' + btnStyle + '">+ Add score card</button></div>';
     }
-    function ensureKpis() {
-      var k = data.kpis || (data.kpis = []);
-      function has(re) { return k.some(function (x) { return re.test(String(x.label || "")); }); }
-      var changed = false;
-      if (!has(/ielts/i)) { k.push({ label: "IELTS", value: "—", sub: "/ 9.0", progress: 0, color: "teal" }); changed = true; }
-      if (!has(/a-?level/i)) { k.push({ label: "A-Level", value: "—", sub: "predicted", progress: 0, color: "purple" }); changed = true; }
-      if (changed) saveData();
-    }
-
     function loadPending() {
       sb.from("activities").select("*").eq("student_email", email.toLowerCase()).eq("status", "pending").then(function (res) {
         drawPending(res.data || []);
@@ -207,7 +198,7 @@
       });
     });
 
-    ensureKpis(); drawKpi();
+    drawKpi();
 
     $("ae-kpi-wrap").addEventListener("change", function (ev) {
       var el = ev.target;
