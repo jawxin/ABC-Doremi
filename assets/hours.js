@@ -87,16 +87,9 @@
         w.hours = h === null ? sumRow(r) : h;
       }
     });
-    var maxWeek = 0;
-    Object.keys(hoursByWeek).forEach(function (k) {
-      var r = hoursByWeek[k];
-      var pi = planInfo(planMap, Number(k));
-      var tg = targetsByWeek[k] || defaultTargets(Number(k), pi.target, pi.focus);
-      var has = COLUMNS.some(function (c) {
-        return (num(tg[c.key]) || 0) > 0 && (num(r[c.key]) || 0) > 0;
-      });
-      if (has) maxWeek = Math.max(maxWeek, Number(k));
-    });
+    var lastWeek = 0;
+    Object.keys(planMap).forEach(function (k) { lastWeek = Math.max(lastWeek, Number(k)); });
+    if (!lastWeek) Object.keys(hoursByWeek).forEach(function (k) { lastWeek = Math.max(lastWeek, Number(k)); });
     (data.tracks || []).forEach(function (t) {
       var key = trackKeyForName(t.name);
       if (!key) return;
@@ -107,14 +100,14 @@
         if ((num(tg[key]) || 0) > 0) logged += num(hoursByWeek[k][key]) || 0;
       });
       var planned = 0;
-      for (var w = 1; w <= maxWeek; w++) {
+      for (var w = 1; w <= lastWeek; w++) {
         var pi = planInfo(planMap, w);
         var tg = targetsByWeek[w] || defaultTargets(w, pi.target, pi.focus);
         planned += num(tg[key]) || 0;
       }
       t.progress = planned > 0 ? Math.min(1, logged / planned) : 0;
       t.latest = planned > 0
-        ? "Logged " + (Math.round(logged * 10) / 10) + " h of " + (Math.round(planned * 10) / 10) + " h planned to date"
+        ? "Logged " + (Math.round(logged * 10) / 10) + " h of " + (Math.round(planned * 10) / 10) + " h planned"
         : (t.latest || "");
     });
   }
