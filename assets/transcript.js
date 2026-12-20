@@ -1,0 +1,111 @@
+/* Transcript & GPA card: read-only for student/parent, editable for the advisor. */
+(function () {
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  var inpStyle = "font-size:12px;padding:4px 6px;border:1px solid #d0d7e3;border-radius:6px;font-family:inherit;";
+  var LEVELS = ["Regular", "Honors", "AP", "IB"];
+
+  window.initTranscriptView = function (mode, email, data) {
+    var sb = window.supabaseClient;
+    var G = window.gpaModel;
+    if (!sb || !email) return;
+    var old = $("transcript-card"); if (old) old.remove();
+    var main = document.querySelector("main.page"); if (!main) return;
+    var editable = (mode === "admin");
+    var rows = [];
+
+    var sec = document.createElement("section");
+    sec.className = "card";
+    sec.id = "transcript-card";
+    sec.innerHTML = '<div class="card-head"><h2>Transcript &amp; GPA</h2>' +
+      '<span class="legend-note">' + (editable ? "edit courses &amp; grades — GPA updates automatically" : "read only") + '</span></div>' +
+      '<div id="transcript-gpa" class="hours-total"></div><div id="transcript-wrap"></div>' +
+      (editable ? '<div style="margin-top:8px;"><button type="button" id="transcript-add" style="font-size:11px;padding:5px 10px;border:1px solid #d0d7e3;border-radius:7px;background:#fff;color:#1f3a5f;cursor:pointer;">+ Add course</button></div>' : '');
+    main.appendChild(sec);
+
+    function gpaText() {
+      var r = G ? G.compute(rows) : { credits: 0, gpa: null, weighted: null };
+      if (r.gpa === null) return "No grades yet.";
+      return "GPA " + r.gpa.toFixed(2) + " (unweighted) · " + r.weighted.toFixed(2) + " (weighted) · " + r.credits + " credits";
+    }
+    function applyGpa() {
+      var r = G ? G.compute(rows) : null;
+      $("transcript-gpa").textContent = gpaText();
+      if (G && r && r.gpa !== null) {
+        G.updateKpi(data, r.gpa);
+        if (window.caseRender) window.caseRender(data);
+      }
+    }
+    function draw() {
+      if (!rows.length) {
+        $("transcript-wrap").innerHTML = '<div class="hours-total">No transcript entries yet.</div>';
+      } else if (!editable) {
+        $("transcript-wrap").innerHTML = '<div class="table-wrap" style="max-height:260px;overflow:auto;"><table class="hours-table compact">' +
+          '<thead><tr><th>Term</th><th>Course</th><th>Grade</th><th>Credits</th><th>Level</th></tr></thead><tbody>' +
+          rows.map(function (r) {
+            return '<tr><td>' + esc(r.term || "") + '</td><td>' + esc(r.course || "") + '</td><td>' + esc(r.grade || "") + '</td>' +
+              '<td>' + (r.credits == null ? "" : esc(r.credits)) + '</td><td>' + esc(r.level || "") + '</td></tr>';
+          }).join("") + '</tbody></table></div>';
+      } else {
+        $("transcript-wrap").innerHTML = '<div class="table-wrap" style="max-height:260px;overflow:auto;"><table class="hours-table compact">' +
+          '<thead><tr><th>Term</th><th>Course</th><th>Grade</th><th>Credits</th><th>Level</th><th></th></tr></thead><tbody>' +
+          rows.map(function (r) {
+            var opts = LEVELS.map(function (l) { return '<option value="' + l + '"' + (r.level === l ? ' selected' : '') + '>' + l + '</option>'; }).join("");
+            return '<tr data-id="' + esc(r.id) + '">' +
+              '<td><input class="t-input" data-field="term" value="' + esc(r.term || "") + '" style="' + inpStyle + 'width:130px"></td>' +
+              '<td><input class="t-input" data-field="course" value="' + esc(r.course || "") + '" style="' + inpStyle + 'width:180px"></td>' +
+              '<td><input class="t-input" data-field="grade" value="' + esc(r.grade || "") + '" placeholder="A- or 92" style="' + inpStyle + 'width:64px"></td>' +
+              '<td><input type="number" min="0" step="0.5" class="t-input" data-field="credits" value="' + (r.credits == null ? "" : esc(r.credits)) + '" style="' + inpStyle + 'width:52px"></td>' +
+              '<td><select class="t-input" data-field="level" style="' + inpStyle + 'padding:4px;">' + opts + '</select></td>' +
+              '<td><button type="button" class="t-del" data-id="' + esc(r.id) + '" style="font-size:11px;padding:3px 8px;border:1px solid #d0d7e3;border-radius:6px;background:#fff;cursor:pointer;">Delete</button></td></tr>';
+          }).join("") + '</tbody></table></div>';
+      }
+      $("transcript-gpa").textContent = gpaText();
+    }
+    function load() {
+      sb.from("transcript").select("*").eq("student_email", email.toLowerCase()).order("created_at").then(function (res) {
+        rows = res.data || [];
+        draw();
+        applyGpa();
+      });
+    }
+    if (editable) {
+      sec.addEventListener("change", function (ev) {
+        var el = ev.target;
+        if (!el.classList.contains("t-input")) return;
+        var id = el.closest("tr").dataset.id;
+        var row = rows.filter(function (r) { return r.id === id; })[0];
+        if (!row) return;
+        var field = el.dataset.field;
+        var val = el.value;
+        if (field === "credits") val = val === "" ? null : Number(val);
+        row[field] = val;
+        var upd = {}; upd[field] = val;
+        sb.from("transcript").update(upd).eq("id", id).then(function (res) {
+          if (res.error) { console.error("transcript save failed", res.error); el.style.borderColor = "#be3c3c"; }
+          else { el.style.borderColor = ""; }
+        });
+        applyGpa();
+      });
+      sec.addEventListener("click", function (ev) {
+        var t = ev.target;
+        if (t.id === "transcript-add") {
+          sb.from("transcript").insert({ student_email: email.toLowerCase(), term: "", course: "", grade: "", credits: 1, level: "Regular" }).then(function (res) {
+            if (res.error) console.error("add course failed", res.error);
+            load();
+          });
+        } else if (t.classList.contains("t-del")) {
+          sb.from("transcript").delete().eq("id", t.dataset.id).then(function (res) {
+            if (res.error) console.error("delete course failed", res.error);
+            load();
+          });
+        }
+      });
+    }
+    load();
+  };
+})();
