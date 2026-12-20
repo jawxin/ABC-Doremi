@@ -15,8 +15,8 @@
 
   function render(data) {
     var p = data.profile || {};
-    $("student-name").textContent = p.name || "—";
-    $("student-subline").textContent = [p.grade, p.season, p.degree, p.manager ? "Case manager: " + p.manager : ""]
+    $("student-name").textContent = (p.name || "—") + (p.name_zh ? " " + p.name_zh : "");
+    $("student-subline").textContent = [p.grade, p.school, p.major, p.season, p.degree, p.manager ? "Case manager: " + p.manager : ""]
       .filter(Boolean).join(" · ");
     $("next-deadline").textContent = p.next_deadline || "—";
     $("days-out").textContent = p.days_out || "—";
