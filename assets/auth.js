@@ -102,9 +102,16 @@
     if (!user) { showLogin(); return; }
     var email = (user.email || "").toLowerCase();
     if (mode === "admin") {
-      loadAllStudents().then(function (list) {
-        if (list.length) { window.caseBoot(list); adminHours(list); }
-        else showLogin("No student dashboards are visible to this account.");
+      sb.from("students").select("is_advisor").ilike("email", email).maybeSingle().then(function (r0) {
+        if (!r0.data || !r0.data.is_advisor) {
+          showLogin("This account is not an advisor account — sign in with the advisor email.");
+          sb.auth.signOut();
+          return;
+        }
+        return loadAllStudents().then(function (list) {
+          if (list.length) { window.caseBoot(list); adminHours(list); }
+          else showLogin("No student dashboards are visible to this account.");
+        });
       }).catch(function (e) {
         showLogin("Could not load students: " + (e.message || e));
       });
