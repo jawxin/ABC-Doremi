@@ -39,6 +39,17 @@
   function applyToData(data, activities, hoursMap, targetsMap) {
     if (!data) return;
     var acts = sortActs(activities || []);
+    /* activity rows for the Gantt (start/end and per-week targets) */
+    data.ganttActs = acts.map(function (a) {
+      var targets = [];
+      for (var gw = 1; gw <= 53; gw++) targets.push(targetFor(a, gw, targetsMap));
+      return {
+        id: a.id, name: a.name, color: a.color || "blue", status: a.status || "active",
+        description: a.description || "", next: a.next_milestone || "",
+        start_week: Number(a.start_week) || 1, end_week: Number(a.end_week) || 53,
+        targets: targets, category: a.category || ""
+      };
+    });
     /* track bars */
     data.tracks = acts.filter(function (a) { return a.status !== "completed"; }).map(function (a) {
       var logged = 0, planned = 0;
