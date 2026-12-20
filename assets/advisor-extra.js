@@ -34,6 +34,8 @@
     wrap.id = "ae-extras";
     main.appendChild(wrap);
     wrap.innerHTML =
+      '<section class="card" id="ae-kpi"><div class="card-head"><h2>Score cards (KPI)</h2>' +
+      '<span class="legend-note">top-of-page score tiles — edit values, add or remove</span></div><div id="ae-kpi-wrap"></div></section>' +
       '<section class="card" id="pending-card"><div class="card-head"><h2>Pending activity suggestions</h2>' +
       '<span class="legend-note">proposed by the student</span></div><div id="pending-wrap"></div></section>' +
       '<section class="card" id="ae-reflection"><div class="card-head"><h2>Weekly reflection &amp; evidence</h2>' +
@@ -90,6 +92,36 @@
         return '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:12px;">' +
           '<span>' + esc(p.email) + '</span><button type="button" class="parent-del" data-email="' + esc(p.email) + '" style="' + btnStyle + '">Remove</button></div>';
       }).join("");
+    }
+
+
+    function saveData() {
+      sb.from("students").update({ data: data }).eq("email", email.toLowerCase()).then(function (res) {
+        if (res.error) console.error("score save failed", res.error);
+      });
+    }
+    function drawKpi() {
+      var k = data.kpis || (data.kpis = []);
+      var cols = ["blue", "purple", "green", "amber", "red", "teal", "gray"];
+      var rowsHtml = k.map(function (x, i) {
+        var opts = cols.map(function (c) { return '<option value="' + c + '"' + (x.color === c ? ' selected' : '') + '>' + c + '</option>'; }).join("");
+        return '<tr data-i="' + i + '"><td><input class="kpi-input" data-field="label" value="' + esc(x.label || "") + '" style="' + inpStyle + 'width:120px"></td>' +
+          '<td><input class="kpi-input" data-field="value" value="' + esc(x.value == null ? "" : x.value) + '" style="' + inpStyle + 'width:90px"></td>' +
+          '<td><input class="kpi-input" data-field="sub" value="' + esc(x.sub == null ? "" : x.sub) + '" style="' + inpStyle + 'width:80px"></td>' +
+          '<td><input type="number" min="0" max="1" step="0.01" class="kpi-input" data-field="progress" value="' + (Number(x.progress) || 0) + '" style="' + inpStyle + 'width:70px"></td>' +
+          '<td><select class="kpi-input" data-field="color" style="' + inpStyle + 'padding:4px">' + opts + '</select></td>' +
+          '<td><button type="button" class="kpi-del" data-i="' + i + '" style="' + btnStyle + '">Delete</button></td></tr>';
+      }).join("");
+      $("ae-kpi-wrap").innerHTML = '<div class="table-wrap" style="max-height:240px;overflow:auto;"><table class="hours-table compact"><thead><tr><th>Label</th><th>Value</th><th>Sub</th><th>Progress (0–1)</th><th>Color</th><th></th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>' +
+        '<div style="margin-top:8px;"><button type="button" id="ae-kpi-add" style="' + btnStyle + '">+ Add score card</button></div>';
+    }
+    function ensureKpis() {
+      var k = data.kpis || (data.kpis = []);
+      function has(re) { return k.some(function (x) { return re.test(String(x.label || "")); }); }
+      var changed = false;
+      if (!has(/ielts/i)) { k.push({ label: "IELTS", value: "—", sub: "/ 9.0", progress: 0, color: "teal" }); changed = true; }
+      if (!has(/a-?level/i)) { k.push({ label: "A-Level", value: "—", sub: "predicted", progress: 0, color: "purple" }); changed = true; }
+      if (changed) saveData();
     }
 
     function loadPending() {
@@ -173,6 +205,31 @@
         if (res.error) console.error("remove parent failed", res.error);
         loadParents();
       });
+    });
+
+    ensureKpis(); drawKpi();
+
+    $("ae-kpi-wrap").addEventListener("change", function (ev) {
+      var el = ev.target;
+      if (!el.classList.contains("kpi-input")) return;
+      var tr = el.closest("tr");
+      var i = Number(tr.dataset.i);
+      var field = el.dataset.field;
+      var v = el.value;
+      if (field === "progress") v = Math.max(0, Math.min(1, Number(v) || 0));
+      data.kpis[i][field] = v;
+      saveData();
+      if (window.caseRender) window.caseRender(data);
+    });
+    $("ae-kpi-wrap").addEventListener("click", function (ev) {
+      var t = ev.target;
+      if (t.id === "ae-kpi-add") {
+        data.kpis.push({ label: "New score", value: "—", sub: "", progress: 0, color: "blue" });
+        saveData(); drawKpi();
+      } else if (t.classList.contains("kpi-del")) {
+        data.kpis.splice(Number(t.dataset.i), 1);
+        saveData(); drawKpi(); if (window.caseRender) window.caseRender(data);
+      }
     });
 
     loadPending(); loadNotes(); loadLogs(); loadParents();
