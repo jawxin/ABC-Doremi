@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Student Case Dashboard</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="who">
+        <div class="kicker">Student Case Dashboard</div>
+        <h1 id="student-name">—</h1>
+        <div class="subline" id="student-subline"></div>
+      </div>
+      <div class="head-stats">
+        <div><span class="hs-label">Next deadline</span><span class="hs-value" id="next-deadline">—</span></div>
+        <div><span class="hs-label">Days out</span><span class="hs-value" id="days-out">—</span></div>
+        <div><span class="hs-label">Tracks active</span><span class="hs-value" id="tracks-active">—</span></div>
+      </div>
+      <div class="data-actions">
+        <a href="planning.html" style="color:#c9d6e8;text-decoration:none;font-size:12px;margin-right:12px">Planning</a>
+        <label class="btn" for="file-input">Load data</label>
+        <input id="file-input" type="file" accept=".json,.xlsx,.xls,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="kpis" id="kpis" aria-label="Key scores"></section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2>Service tracks</h2>
+        <div id="tracks" class="tracks"></div>
+      </div>
+      <div class="side">
+        <div class="card">
+          <h2>Key dates · next 6 months</h2>
+          <ul id="milestones" class="milestones"></ul>
+        </div>
+        <div class="card">
+          <h2>Risk flags</h2>
+          <div id="risks" class="risks"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>This month · actions</h2>
+      <div class="table-wrap">
+        <table class="actions">
+          <thead><tr><th>Action</th><th>Owner</th><th>Due</th><th>Status</th></tr></thead>
+          <tbody id="actions"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Prep schedule · Dec 2026 – Jun 2027</h2>
+        <span class="legend-note">shaded = exam window</span>
+      </div>
+      <div id="gantt" class="gantt"></div>
+      <div class="week-strip">
+        <div class="week-summary">
+          <div class="ws-title" id="hours-title">Hours logged</div>
+          <div class="ws-line"><strong id="hours-big">—</strong> <span id="hours-sub"></span></div>
+          <div class="bar"><div class="bar-fill green" id="hours-bar"></div></div>
+        </div>
+        <div class="week-chart-wrap">
+          <div class="wc-title" id="week-title">Last 8 weeks · target 12 h</div>
+          <div class="week-chart" id="week-chart"></div>
+          <div class="week-meta" id="week-meta"></div>
+        </div>
+      </div>
+    </section>
+    <section class="card" id="summer-card" hidden>
+      <h2>Summer 2027 · shortlist — decision pending</h2>
+      <div class="table-wrap">
+        <table class="summer">
+          <thead><tr><th>Program</th><th>Focus</th><th>Dates</th><th>Deadline</th><th>Status</th></tr></thead>
+          <tbody id="summer-body"></tbody>
+        </table>
+      </div>
+      <div class="summer-note" id="summer-note"></div>
+    </section>
+
+  </main>
+
+  <footer class="foot">
+    <span id="foot-left">Prepared by the case-management team</span>
+    <span class="conf">CONFIDENTIAL</span>
+  </footer>
+
+  <script src="xlsx.full.min.js"></script>
+  <script src="assets/supabase.min.js"></script>
+  <script>window.AUTH_MODE = "admin";</script>
+  <script src="assets/auth.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
