@@ -27,7 +27,7 @@
 
   /* Default per-track targets per week, calibrated so they add up to the weekly target in
      Abner's planning workbook. The advisor can override any week in the targets table. */
-  function defaultTargets(week, planTotal) {
+  function defaultTargets(week, planTotal, focus) {
     var d = weekDate(week);
     var t = { english: 0, statistics: 0, ig: 0, service: 0, satact: 0, modeling: 0, other: 0 };
     if (week >= 2 && week <= 49) t.english = 4;
@@ -38,10 +38,10 @@
     else if (d >= ymd(2027, 3, 1) && d <= ymd(2027, 3, 22)) t.ig = 8;
     else if (d >= ymd(2027, 3, 23) && d <= ymd(2027, 4, 30)) t.ig = 6;
     else if (d >= ymd(2027, 5, 1) && d <= ymd(2027, 5, 31)) t.ig = 8;
-    t.service = (week % 2 === 1) ? 2 : 0; /* every other weekend, first session Jan 2 (in week 1) */
+    t.service = (week % 2 === 0) ? 2 : 0; /* every other weekend, starting the week of Jan 4 */
     if (d >= ymd(2027, 6, 1) && d <= ymd(2027, 11, 30)) t.satact = 4;
     if (d >= ymd(2027, 6, 1)) t.modeling = 2;
-    if (planTotal) {
+    if (planTotal && /summer/i.test(String(focus || ""))) {
       var s = t.english + t.statistics + t.ig + t.service + t.satact + t.modeling;
       var left = planTotal - s;
       if (left > 0) t.other = left;
@@ -51,9 +51,12 @@
 
   function planTargetMap(data) {
     var m = {};
-    ((data && data.weeklyPlan) || []).forEach(function (p) { m[Number(p.week)] = Number(p.target) || 0; });
+    ((data && data.weeklyPlan) || []).forEach(function (p) {
+      m[Number(p.week)] = { target: Number(p.target) || 0, focus: p.focus || "" };
+    });
     return m;
   }
+  function planInfo(map, week) { return map[week] || { target: 0, focus: "" }; }
 
   function trackKeyForName(name) {
     var n = String(name || "").toLowerCase();
@@ -87,7 +90,8 @@
     var maxWeek = 0;
     Object.keys(hoursByWeek).forEach(function (k) {
       var r = hoursByWeek[k];
-      var tg = targetsByWeek[k] || defaultTargets(Number(k), planMap[k]);
+      var pi = planInfo(planMap, Number(k));
+      var tg = targetsByWeek[k] || defaultTargets(Number(k), pi.target, pi.focus);
       var has = COLUMNS.some(function (c) {
         return (num(tg[c.key]) || 0) > 0 && (num(r[c.key]) || 0) > 0;
       });
@@ -98,12 +102,14 @@
       if (!key) return;
       var logged = 0;
       Object.keys(hoursByWeek).forEach(function (k) {
-        var tg = targetsByWeek[k] || defaultTargets(Number(k), planMap[k]);
+        var pi = planInfo(planMap, Number(k));
+        var tg = targetsByWeek[k] || defaultTargets(Number(k), pi.target, pi.focus);
         if ((num(tg[key]) || 0) > 0) logged += num(hoursByWeek[k][key]) || 0;
       });
       var planned = 0;
       for (var w = 1; w <= maxWeek; w++) {
-        var tg = targetsByWeek[w] || defaultTargets(w, planMap[w]);
+        var pi = planInfo(planMap, w);
+        var tg = targetsByWeek[w] || defaultTargets(w, pi.target, pi.focus);
         planned += num(tg[key]) || 0;
       }
       t.progress = planned > 0 ? Math.min(1, logged / planned) : 0;
@@ -119,6 +125,7 @@
     weekTargetTotal: weekTargetTotal,
     sumRow: sumRow,
     planTargetMap: planTargetMap,
+    planInfo: planInfo,
     applyToData: applyToData
   };
 
@@ -151,7 +158,7 @@
     var targetsByWeek = {};
     var tbody = $("hours-body");
 
-    function targetFor(p) { return targetsByWeek[p.week] || defaultTargets(p.week, Number(p.target) || 0); }
+    function targetFor(p) { return targetsByWeek[p.week] || defaultTargets(p.week, Number(p.target) || 0, p.focus); }
 
     function rowHtml(p) {
       var wk = p.week;
@@ -226,14 +233,41 @@
       refreshDash();
     });
 
+    var lastTargets = "";
+    function readTargets(data) {
+      var map = {};
+      (data || []).forEach(function (r) { map[Number(r.week)] = r; });
+      return map;
+    }
+    function refreshTargets() {
+      return sb.from("targets").select("week,english,statistics,ig,service,satact,modeling,other")
+        .eq("student_email", email.toLowerCase()).then(function (res) {
+          if (res.error) return;
+          var fresh = readTargets(res.data);
+          var js = JSON.stringify(fresh);
+          if (js !== lastTargets) {
+            targetsByWeek = fresh;
+            lastTargets = js;
+            renderAll();
+            refreshDash();
+          }
+        });
+    }
+
     Promise.all([
       sb.from("hours").select("week,english,statistics,ig,service,satact,modeling,other,hours").eq("student_email", email.toLowerCase()),
       sb.from("targets").select("week,english,statistics,ig,service,satact,modeling,other").eq("student_email", email.toLowerCase())
     ]).then(function (res) {
       (res[0].data || []).forEach(function (r) { hoursByWeek[Number(r.week)] = r; });
-      (res[1].data || []).forEach(function (r) { targetsByWeek[Number(r.week)] = r; });
+      targetsByWeek = readTargets(res[1].data);
+      lastTargets = JSON.stringify(targetsByWeek);
       renderAll();
       refreshDash();
+      /* the advisor may edit targets at any time — pick changes up while the page is open */
+      setInterval(refreshTargets, 12000);
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) refreshTargets();
+      });
     });
   };
 })();
