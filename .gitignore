@@ -1,0 +1,5 @@
+# Real student data stays local — never commit it
+*.xlsx
+*.pdf
+data/abner.json
+data/real*.json
