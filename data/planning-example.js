@@ -11,7 +11,7 @@ window.PLANNING_DATA = {
   current: "TOEFL highest 4.0 (next test 9 January 2027) · AMC 10: 110 points, top 10%, AIME qualified · IG exams May 2027 · blind-community service started · Beijing Volunteer: 12 hours recorded",
   priorities: [
     "English and TOEFL",
-    "Statistics, IG exams and an economics summer programme",
+    "Statistics, IG exams and an economics summer program",
     "One sustained blind-community service thread"
   ],
   rhythm: [
@@ -20,7 +20,7 @@ window.PLANNING_DATA = {
     { label: "IG preparation", text: "2 hours a week in early February, 6 hours a week from mid-February to end April, 8 hours a week during May exam weeks. Exams in May 2027." },
     { label: "Blind-community service", text: "2 hours every other weekend, starting January 2. A 30-minute reflection after each session. Review at three months (early April)." },
     { label: "AIME and SAT/ACT", text: "AIME: two timed past papers before 10 January. SAT/ACT: June diagnostic, then 4 hours a week June–November 2027." },
-    { label: "Modelling / economics", text: "2 hours a week from June. Apply statistics in a team competition (HiMCM November 2027 or IMMC)." }
+    { label: "Modeling / economics", text: "2 hours a week from June. Apply statistics in a team competition (HiMCM November 2027 or IMMC)." }
   ],
   keyDates: [
     { date: "Jan 2", text: "First blind-community service session; every other weekend thereafter." },
@@ -42,8 +42,8 @@ window.PLANNING_DATA = {
     { month: "Apr 2027", focus: "IG revision; summer logistics; 3-month service review", status: "Not started" },
     { month: "May 2027", focus: "IG examinations — main priority", status: "Not started" },
     { month: "Jun 2027", focus: "SAT/ACT diagnostic; choose test and register; HiMCM/IMMC team", status: "Not started" },
-    { month: "Jul 2027", focus: "Summer programme (4 weeks); SAT/ACT preparation; campus visits", status: "Not started" },
-    { month: "Aug 2027", focus: "Grade 11 preparation; SAT/ACT 4–5 h/week; modelling 2 h/week", status: "Not started" },
+    { month: "Jul 2027", focus: "Summer program (4 weeks); SAT/ACT preparation; campus visits", status: "Not started" },
+    { month: "Aug 2027", focus: "Grade 11 preparation; SAT/ACT 4–5 h/week; modeling 2 h/week", status: "Not started" },
     { month: "Sep 2027", focus: "First official SAT/ACT; HiMCM prep; 10-school college long list", status: "Not started" },
     { month: "Oct 2027", focus: "SAT/ACT retake if needed; HiMCM", status: "Not started" },
     { month: "Nov 2027", focus: "Submit HiMCM; update college list; Duke of Edinburgh log", status: "Not started" },
