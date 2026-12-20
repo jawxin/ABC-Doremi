@@ -25,22 +25,34 @@
   function weekDate(n) { return new Date(2026, 11, 28 + (n - 1) * 7); }
   function ymd(y, m, d) { return new Date(y, m - 1, d); }
 
-  /* Default per-track target hours per week, derived from Abner's weekly rhythm.
-     The advisor can override any week in the targets table (admin page). */
-  function defaultTargets(week) {
+  /* Default per-track targets per week, calibrated so they add up to the weekly target in
+     Abner's planning workbook. The advisor can override any week in the targets table. */
+  function defaultTargets(week, planTotal) {
     var d = weekDate(week);
-    return {
-      english: 4,
-      statistics: (d >= ymd(2027, 1, 4) && d <= ymd(2027, 2, 28)) ? 4 : 0,
-      ig: (d >= ymd(2027, 2, 1) && d < ymd(2027, 2, 15)) ? 2 :
-          (d >= ymd(2027, 2, 15) && d <= ymd(2027, 4, 30)) ? 6 :
-          (d >= ymd(2027, 5, 1) && d <= ymd(2027, 5, 31)) ? 8 : 0,
-      service: d >= ymd(2027, 1, 4) ? 1 : 0,
-      satact: (d >= ymd(2027, 1, 4) && d <= ymd(2027, 1, 31)) ? 2 :
-              (d >= ymd(2027, 6, 1) && d <= ymd(2027, 11, 30)) ? 4 : 0,
-      modeling: d >= ymd(2027, 6, 1) ? 2 : 0,
-      other: 0
-    };
+    var t = { english: 0, statistics: 0, ig: 0, service: 0, satact: 0, modeling: 0, other: 0 };
+    if (week >= 2 && week <= 49) t.english = 4;
+    else if (week >= 50) t.english = 2;
+    if (d >= ymd(2027, 1, 4) && d <= ymd(2027, 2, 28)) t.statistics = 4;
+    if (d >= ymd(2027, 2, 1) && d < ymd(2027, 2, 15)) t.ig = 2;
+    else if (d >= ymd(2027, 2, 15) && d <= ymd(2027, 2, 28)) t.ig = 6;
+    else if (d >= ymd(2027, 3, 1) && d <= ymd(2027, 3, 22)) t.ig = 8;
+    else if (d >= ymd(2027, 3, 23) && d <= ymd(2027, 4, 30)) t.ig = 6;
+    else if (d >= ymd(2027, 5, 1) && d <= ymd(2027, 5, 31)) t.ig = 8;
+    t.service = (week % 2 === 1) ? 2 : 0; /* every other weekend, first session Jan 2 (in week 1) */
+    if (d >= ymd(2027, 6, 1) && d <= ymd(2027, 11, 30)) t.satact = 4;
+    if (d >= ymd(2027, 6, 1)) t.modeling = 2;
+    if (planTotal) {
+      var s = t.english + t.statistics + t.ig + t.service + t.satact + t.modeling;
+      var left = planTotal - s;
+      if (left > 0) t.other = left;
+    }
+    return t;
+  }
+
+  function planTargetMap(data) {
+    var m = {};
+    ((data && data.weeklyPlan) || []).forEach(function (p) { m[Number(p.week)] = Number(p.target) || 0; });
+    return m;
   }
 
   function trackKeyForName(name) {
@@ -63,6 +75,7 @@
   /* Push saved hours/targets into the dashboard: weekly chart + track progress bars. */
   function applyToData(data, hoursByWeek, targetsByWeek) {
     if (!data) return;
+    var planMap = planTargetMap(data);
     (data.weekly || []).forEach(function (w) {
       var wk = Number(w.week);
       var r = hoursByWeek[wk];
@@ -84,7 +97,7 @@
       Object.keys(hoursByWeek).forEach(function (k) { logged += num(hoursByWeek[k][key]) || 0; });
       var planned = 0;
       for (var w = 1; w <= maxWeek; w++) {
-        var tg = targetsByWeek[w] || defaultTargets(w);
+        var tg = targetsByWeek[w] || defaultTargets(w, planMap[w]);
         planned += num(tg[key]) || 0;
       }
       t.progress = planned > 0 ? Math.min(1, logged / planned) : 0;
@@ -99,6 +112,7 @@
     defaultTargets: defaultTargets,
     weekTargetTotal: weekTargetTotal,
     sumRow: sumRow,
+    planTargetMap: planTargetMap,
     applyToData: applyToData
   };
 
@@ -131,16 +145,19 @@
     var targetsByWeek = {};
     var tbody = $("hours-body");
 
-    function targetFor(wk) { return targetsByWeek[wk] || defaultTargets(wk); }
+    function targetFor(p) { return targetsByWeek[p.week] || defaultTargets(p.week, Number(p.target) || 0); }
 
     function rowHtml(p) {
       var wk = p.week;
-      var t = targetFor(wk);
+      var t = targetFor(p);
       var total = weekTargetTotal(t);
       var vals = COLUMNS.map(function (c) {
+        var tv = num(t[c.key]) || 0;
         var v = hoursByWeek[wk] ? num(hoursByWeek[wk][c.key]) : null;
-        return '<td><input type="number" min="0" step="0.25" class="hours-input" data-week="' + wk + '" data-key="' +
-          c.key + '" value="' + (v === null || v === undefined ? "" : v) + '" title="target ' + (num(t[c.key]) || 0) + ' h"></td>';
+        var off = tv <= 0;
+        return '<td><input type="number" min="0" step="0.25" class="hours-input' + (off ? ' is-off' : '') +
+          '" data-week="' + wk + '" data-key="' + c.key + '" value="' + (v === null || v === undefined ? "" : v) +
+          '"' + (off ? ' disabled placeholder="–"' : '') + ' title="target ' + tv + ' h"></td>';
       }).join("");
       return '<tr data-week="' + wk + '"><td>' + wk + '</td><td>' + esc(p.week_of) + '</td><td>' + esc(p.focus) + '</td>' +
         '<td title="' + COLUMNS.map(function (c) { return c.label + ' ' + (num(t[c.key]) || 0); }).join(' · ') + '">' + total + ' h</td>' + vals + '</tr>';
@@ -153,7 +170,7 @@
         if (r && COLUMNS.some(function (c) { return (num(r[c.key]) || 0) > 0; })) {
           var h = num(r.hours);
           logged += (h === null ? sumRow(r) : h);
-          planned += weekTargetTotal(targetFor(p.week));
+          planned += weekTargetTotal(targetFor(p));
           n++;
         }
       });
@@ -176,7 +193,7 @@
 
     tbody.addEventListener("change", function (ev) {
       var inp = ev.target;
-      if (!inp.classList.contains("hours-input")) return;
+      if (!inp.classList.contains("hours-input") || inp.disabled) return;
       var wk = Number(inp.dataset.week);
       var row = hoursByWeek[wk] || (hoursByWeek[wk] = { week: wk });
       var raw = inp.value.trim();
@@ -198,9 +215,8 @@
       sb.from("hours").select("week,english,statistics,ig,service,satact,modeling,other,hours").eq("student_email", email.toLowerCase()),
       sb.from("targets").select("week,english,statistics,ig,service,satact,modeling,other").eq("student_email", email.toLowerCase())
     ]).then(function (res) {
-      var hres = res[0], tres = res[1];
-      (hres.data || []).forEach(function (r) { hoursByWeek[Number(r.week)] = r; });
-      (tres.data || []).forEach(function (r) { targetsByWeek[Number(r.week)] = r; });
+      (res[0].data || []).forEach(function (r) { hoursByWeek[Number(r.week)] = r; });
+      (res[1].data || []).forEach(function (r) { targetsByWeek[Number(r.week)] = r; });
       renderAll();
       refreshDash();
     });
