@@ -105,7 +105,7 @@
       drawHours();
     }
 
-    document.addEventListener("change", function (ev) {
+    $("targets-body").addEventListener("change", function (ev) {
       var inp = ev.target;
       if (!inp.classList || !inp.classList.contains("target-input")) return;
       var wk = Number(inp.dataset.week);
