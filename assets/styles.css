@@ -248,3 +248,7 @@ table.summer .s-sub { color: var(--gray); font-size: 11px; margin-top: 2px; }
 .hours-table td { padding: 7px 10px 7px 0; border-bottom: 1px solid #f3f5f8; }
 .hours-table input { width: 66px; padding: 4px 6px; border: 1px solid #d0d7e3; border-radius: 6px; font-size: 12px; }
 .hours-total { font-size: 11.5px; color: #6e7a8a; margin-top: 10px; }
+
+.hours-table.compact input { width: 46px; padding: 3px 4px; font-size: 11px; }
+.hours-table.compact th, .hours-table.compact td { padding-right: 6px; font-size: 11px; }
+.hours-table.compact td:nth-child(3) { min-width: 180px; }
