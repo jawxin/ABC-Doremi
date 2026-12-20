@@ -1,5 +1,10 @@
-# Real student data stays local — never commit it
+# Real student data stays local — never commit it.
+# Demo data (example.json) is allowed.
 *.xlsx
+*.csv
 *.pdf
-data/abner.json
-data/real*.json
+*.docx
+data/*.json
+!data/example.json
+!data/students.json
+data/students/
