@@ -52,6 +52,10 @@
       .cols2 { grid-template-columns: 1fr; }
       .months { column-count: 1; }
     }
+      .checkin input { width: 64px; padding: 4px 6px; border: 1px solid #d0d7e3; border-radius: 6px; font-size: 12px; }
+    .checkin td { white-space: nowrap; }
+    .checkin td:nth-child(3) { white-space: normal; min-width: 160px; }
+    .checkin tr.filled td { background: #f4faf6; }
   </style>
 </head>
 <body>
@@ -118,6 +122,19 @@
           <thead><tr><th>Programme</th><th>Focus</th><th>Dates</th><th>Deadline</th><th></th></tr></thead>
           <tbody id="plan-summer"></tbody>
         </table>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Weekly check-in · hours completed</h2>
+      <div class="table-wrap" style="max-height:340px;overflow:auto;">
+        <table class="actions checkin">
+          <thead><tr><th>Week</th><th>Week of</th><th>Focus</th><th>Target</th><th>Hours completed</th><th></th></tr></thead>
+          <tbody id="checkin-body"></tbody>
+        </table>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:12px;font-size:11.5px;color:#6e7a8a;">
+        <span id="checkin-total"></span>
+        <button id="checkin-reset" type="button" style="font-size:11px;padding:4px 10px;border:1px solid #d0d7e3;border-radius:7px;background:#fff;cursor:pointer;">Reset my entries</button>
       </div>
     </section>
   </main>
