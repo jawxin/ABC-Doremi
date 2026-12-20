@@ -15,6 +15,7 @@ Pure HTML/CSS/JavaScript — no build step, no server. It ships with demo data a
 | `data/example.js` | Same demo wrapped for opening the page from disk |
 | `data/students.json` | Manifest of the JSON files the site loads by default — demo only |
 | `tools/xlsx_to_json.py` | Converts a `*_Backbone.xlsx` workbook into the JSON the page reads |
+| `xlsx.full.min.js` | SheetJS (Apache-2.0), bundled so the browser can read a workbook directly |
 
 ## Preview locally
 
@@ -35,7 +36,7 @@ python tools/xlsx_to_json.py Abner_Dashboard_Backbone.xlsx -o abner.json
 ```
 
    (`pip install openpyxl` if needed.)
-3. On the site — local or https://jawxin.github.io/ABC-Doremi/ — click **Load data** and choose `abner.json`.
+3. On the site — local or https://jawxin.github.io/ABC-Doremi/ — click **Load data**. You can choose either the workbook itself (`.xlsx`) or the JSON from step 2; the workbook is parsed in the browser.
 
 The JSON is read by the browser with `FileReader`; it is never uploaded, and it disappears when the page is reloaded.
 
