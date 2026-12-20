@@ -80,13 +80,20 @@
   }
 
   function adminHours(list) {
-    if (!window.initAdvisorHours) return;
-    if (list.length) window.initAdvisorHours(list[0].__email, list[0]);
+    if (list.length) {
+      if (window.initAdvisorHours) window.initAdvisorHours(list[0].__email, list[0]);
+      if (window.initAdvisorExtras) window.initAdvisorExtras(list[0].__email, list[0]);
+      if (window.initTranscriptView) window.initTranscriptView("admin", list[0].__email, list[0]);
+    }
     var sel = $("student-select");
     if (sel) {
       sel.addEventListener("change", function () {
         var d = list[Number(sel.value)];
-        if (d) window.initAdvisorHours(d.__email, d);
+        if (d) {
+          if (window.initAdvisorHours) window.initAdvisorHours(d.__email, d);
+          if (window.initAdvisorExtras) window.initAdvisorExtras(d.__email, d);
+          if (window.initTranscriptView) window.initTranscriptView("admin", d.__email, d);
+        }
       });
     }
   }
@@ -101,6 +108,19 @@
       }).catch(function (e) {
         showLogin("Could not load students: " + (e.message || e));
       });
+      return;
+    }
+    if (mode === "parent") {
+      sb.from("parents").select("student_email").ilike("email", email).maybeSingle().then(function (res) {
+        if (res.error || !res.data) { showLogin("No student is linked to this parent account."); return; }
+        var st = res.data.student_email;
+        sb.from("students").select("data").ilike("email", st).maybeSingle().then(function (r2) {
+          if (!r2.data || !r2.data.data) { showLogin("No dashboard found for this account."); return; }
+          window.caseBoot([r2.data.data]);
+          if (window.initParentView) window.initParentView(st, r2.data.data);
+          if (window.initTranscriptView) window.initTranscriptView("parent", st, r2.data.data);
+        });
+      }).catch(function (e) { showLogin("Could not load the dashboard: " + (e.message || e)); });
       return;
     }
     sb.from("students").select("email,name,is_advisor,data").ilike("email", email).maybeSingle().then(function (res) {
@@ -118,6 +138,8 @@
       }
       window.caseBoot([row.data]);
       if (window.initHours) window.initHours(email, row.data);
+      if (window.initStudentExtras) window.initStudentExtras(email, row.data);
+      if (window.initTranscriptView) window.initTranscriptView("student", email, row.data);
     }).catch(function (e) {
       showLogin("Could not load your dashboard: " + (e.message || e));
     });
