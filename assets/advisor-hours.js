@@ -1,4 +1,4 @@
-/* Advisor view: read-only weekly hours + editable weekly target hours (per track) for the selected student. */
+/* Advisor view: editable weekly target hours + read-only weekly hours for the selected student. */
 (function () {
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -28,6 +28,18 @@
     var main = document.querySelector("main.page");
     var headCols = COLUMNS.map(function (c) { return '<th>' + esc(c.label) + '</th>'; }).join("");
 
+    // ---- editable targets card (top of the page)
+    var ts = document.createElement("section");
+    ts.className = "card";
+    ts.id = "targets-card";
+    ts.innerHTML = '<div class="card-head"><h2>Weekly target hours</h2>' +
+      '<span class="legend-note">editable by advisor · ' + esc(name) + ' · saves automatically</span></div>' +
+      '<div class="table-wrap" style="max-height:380px;overflow:auto;">' +
+      '<table class="hours-table compact"><thead><tr><th>Week</th><th>Week of</th><th>Focus</th>' +
+      headCols + '<th>Total</th></tr></thead><tbody id="targets-body"></tbody></table></div>' +
+      '<div class="hours-total">Defaults come from Abner\'s weekly rhythm and add up to the weekly target in his planning workbook — edit any cell and the track bars, target column and weekly chart update immediately.</div>';
+    main.insertBefore(ts, main.firstChild);
+
     // ---- read-only hours card
     var hs = document.createElement("section");
     hs.className = "card";
@@ -38,30 +50,18 @@
       '<table class="hours-table compact"><thead><tr><th>Week</th><th>Week of</th><th>Focus</th><th>Target</th>' +
       headCols + '</tr></thead><tbody id="advisor-hours-body"></tbody></table></div>' +
       '<div id="advisor-hours-total" class="hours-total"></div>';
-    main.appendChild(hs);
-
-    // ---- editable targets card
-    var ts = document.createElement("section");
-    ts.className = "card";
-    ts.id = "targets-card";
-    ts.innerHTML = '<div class="card-head"><h2>Weekly target hours</h2>' +
-      '<span class="legend-note">editable · ' + esc(name) + ' · changes save automatically</span></div>' +
-      '<div class="table-wrap" style="max-height:380px;overflow:auto;">' +
-      '<table class="hours-table compact"><thead><tr><th>Week</th><th>Week of</th><th>Focus</th>' +
-      headCols + '<th>Total</th></tr></thead><tbody id="targets-body"></tbody></table></div>' +
-      '<div class="hours-total">Targets start from Abner\'s weekly rhythm — edit any cell; the track bars and the target column update automatically.</div>';
-    main.appendChild(ts);
+    main.insertBefore(hs, ts.nextSibling);
 
     var hoursByWeek = {};
     var targetsByWeek = {};
 
-    function targetFor(wk) { return targetsByWeek[wk] || M.defaultTargets(wk); }
+    function targetFor(p) { return targetsByWeek[p.week] || M.defaultTargets(p.week, Number(p.target) || 0); }
 
     function drawHours() {
       $("advisor-hours-body").innerHTML = plan.map(function (p) {
         var wk = p.week;
         var r = hoursByWeek[wk];
-        var t = targetFor(wk);
+        var t = targetFor(p);
         var cells = COLUMNS.map(function (c) {
           var v = r ? num(r[c.key]) : null;
           return '<td>' + (v === null ? "—" : v + " h") + '</td>';
@@ -75,7 +75,7 @@
         if (r && COLUMNS.some(function (c) { return (num(r[c.key]) || 0) > 0; })) {
           var h = num(r.hours);
           logged += (h === null ? M.sumRow(r) : h);
-          planned += M.weekTargetTotal(targetFor(p.week));
+          planned += M.weekTargetTotal(targetFor(p));
           n++;
         }
       });
@@ -88,11 +88,11 @@
     function drawTargets() {
       $("targets-body").innerHTML = plan.map(function (p) {
         var wk = p.week;
-        var t = targetFor(wk);
+        var t = targetFor(p);
         var inputs = COLUMNS.map(function (c) {
-          var v = t[c.key];
+          var v = num(t[c.key]);
           return '<td><input type="number" min="0" step="0.5" class="hours-input target-input" data-week="' + wk +
-            '" data-key="' + c.key + '" value="' + (v === null || v === undefined ? "" : v) + '"></td>';
+            '" data-key="' + c.key + '" value="' + (v === null ? 0 : v) + '"></td>';
         }).join("");
         return '<tr data-week="' + wk + '"><td>' + wk + '</td><td>' + esc(p.week_of) + '</td><td>' + esc(p.focus) + '</td>' +
           inputs + '<td data-total-week="' + wk + '">' + M.weekTargetTotal(t) + ' h</td></tr>';
@@ -109,7 +109,8 @@
       var inp = ev.target;
       if (!inp.classList || !inp.classList.contains("target-input")) return;
       var wk = Number(inp.dataset.week);
-      var row = targetsByWeek[wk] || (targetsByWeek[wk] = M.defaultTargets(wk));
+      var p = plan.filter(function (x) { return x.week === wk; })[0] || { week: wk, target: 0 };
+      var row = targetsByWeek[wk] || (targetsByWeek[wk] = M.defaultTargets(wk, Number(p.target) || 0));
       row.week = wk;
       var raw = inp.value.trim();
       var val = raw === "" ? 0 : Number(raw);
