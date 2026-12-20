@@ -36,7 +36,7 @@ python tools/xlsx_to_json.py Abner_Dashboard_Backbone.xlsx -o abner.json
 ```
 
    (`pip install openpyxl` if needed.)
-3. On the site — local or https://jawxin.github.io/ABC-Doremi/ — click **Load data**. You can choose either the workbook itself (`.xlsx`) or the JSON from step 2; the workbook is parsed in the browser.
+3. On the site — local or https://jawxin.github.io/ABC-Doremi/ — click **Load data** and choose the workbook (`.xlsx`) itself, or drag the file onto the page. JSON from step 2 also works. Everything is parsed in the browser.
 
 The JSON is read by the browser with `FileReader`; it is never uploaded, and it disappears when the page is reloaded.
 
