@@ -87,14 +87,20 @@
     var maxWeek = 0;
     Object.keys(hoursByWeek).forEach(function (k) {
       var r = hoursByWeek[k];
-      var has = COLUMNS.some(function (c) { return (num(r[c.key]) || 0) > 0; });
+      var tg = targetsByWeek[k] || defaultTargets(Number(k), planMap[k]);
+      var has = COLUMNS.some(function (c) {
+        return (num(tg[c.key]) || 0) > 0 && (num(r[c.key]) || 0) > 0;
+      });
       if (has) maxWeek = Math.max(maxWeek, Number(k));
     });
     (data.tracks || []).forEach(function (t) {
       var key = trackKeyForName(t.name);
       if (!key) return;
       var logged = 0;
-      Object.keys(hoursByWeek).forEach(function (k) { logged += num(hoursByWeek[k][key]) || 0; });
+      Object.keys(hoursByWeek).forEach(function (k) {
+        var tg = targetsByWeek[k] || defaultTargets(Number(k), planMap[k]);
+        if ((num(tg[key]) || 0) > 0) logged += num(hoursByWeek[k][key]) || 0;
+      });
       var planned = 0;
       for (var w = 1; w <= maxWeek; w++) {
         var tg = targetsByWeek[w] || defaultTargets(w, planMap[w]);
@@ -153,8 +159,8 @@
       var total = weekTargetTotal(t);
       var vals = COLUMNS.map(function (c) {
         var tv = num(t[c.key]) || 0;
-        var v = hoursByWeek[wk] ? num(hoursByWeek[wk][c.key]) : null;
         var off = tv <= 0;
+        var v = !off && hoursByWeek[wk] ? num(hoursByWeek[wk][c.key]) : null;
         return '<td><input type="number" min="0" step="0.25" class="hours-input' + (off ? ' is-off' : '') +
           '" data-week="' + wk + '" data-key="' + c.key + '" value="' + (v === null || v === undefined ? "" : v) +
           '"' + (off ? ' disabled placeholder="–"' : '') + ' title="target ' + tv + ' h"></td>';
@@ -167,10 +173,12 @@
       var logged = 0, planned = 0, n = 0;
       plan.forEach(function (p) {
         var r = hoursByWeek[p.week];
-        if (r && COLUMNS.some(function (c) { return (num(r[c.key]) || 0) > 0; })) {
-          var h = num(r.hours);
-          logged += (h === null ? sumRow(r) : h);
-          planned += weekTargetTotal(targetFor(p));
+        var tg = targetFor(p);
+        var activeSum = 0;
+        COLUMNS.forEach(function (c) { if ((num(tg[c.key]) || 0) > 0) activeSum += num(r ? r[c.key] : null) || 0; });
+        if (r && activeSum > 0) {
+          logged += activeSum;
+          planned += weekTargetTotal(tg);
           n++;
         }
       });
@@ -201,7 +209,14 @@
       if (val !== null && (isNaN(val) || val < 0)) { inp.value = row[inp.dataset.key] == null ? "" : row[inp.dataset.key]; return; }
       row[inp.dataset.key] = val;
       row.week = wk;
-      row.hours = sumRow(row);
+      var p0 = plan.filter(function (x) { return x.week === wk; })[0] || { week: wk, target: 0 };
+      var tg0 = targetFor(p0);
+      var total = 0;
+      COLUMNS.forEach(function (c) {
+        if ((num(tg0[c.key]) || 0) <= 0) row[c.key] = null;
+        total += num(row[c.key]) || 0;
+      });
+      row.hours = total;
       var payload = { student_email: email.toLowerCase(), week: wk, hours: row.hours, updated_at: new Date().toISOString() };
       COLUMNS.forEach(function (c) { payload[c.key] = num(row[c.key]); });
       sb.from("hours").upsert(payload, { onConflict: "student_email,week" }).then(function (res) {
