@@ -245,6 +245,8 @@
     render(list[0]);
   }
 
+  window.caseBoot = boot;
+
   /* ---------- workbook (.xlsx) support ----------
      Converts a Student Case Dashboard backbone workbook into the same object
      shape as tools/xlsx_to_json.py, fully in the browser. */
@@ -420,6 +422,7 @@
   }
 
   (function start() {
+    if (window.AUTH_MODE) return;
     var single = singleStudentFile();
     if (single && (location.protocol === "http:" || location.protocol === "https:")) {
       fetch("data/" + single, { cache: "no-store" }).then(function (r) {
