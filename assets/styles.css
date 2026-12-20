@@ -204,3 +204,12 @@ table.actions tr:last-child td { border-bottom: 0; }
   .topbar { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .kpi, .pill, .status, .risk, .bar-fill, .dot, .week-bar, .gantt-bar, .band { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* drag-and-drop hint */
+body.dragging::after {
+  content: "Drop the workbook or JSON to load";
+  position: fixed; inset: 0; z-index: 999; display: flex; align-items: center; justify-content: center;
+  background: rgba(31, 58, 95, .08); border: 3px dashed #2e5c9e;
+  color: #1f3a5f; font-size: 20px; font-weight: 600;
+  pointer-events: none;
+}
