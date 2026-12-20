@@ -1,4 +1,4 @@
-/* Advisor view: editable weekly target hours + read-only weekly hours for the selected student. */
+/* Advisor view: manage activities, edit weekly target hours, read-only weekly hours. */
 (function () {
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -6,15 +6,17 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
-  function num(v) { return (v === null || v === undefined || v === "") ? null : Number(v); }
+  var COLORS = ["blue", "purple", "green", "amber", "red", "teal", "gray"];
+  var STATUSES = ["active", "paused", "completed"];
+  var miniBtn = "font-size:11px;padding:5px 10px;border:1px solid #d0d7e3;border-radius:7px;background:#fff;color:#1f3a5f;cursor:pointer;";
 
   window.initAdvisorHours = function (email, data) {
     var sb = window.supabaseClient;
     var M = window.hoursModel;
     if (!sb || !M || !email) return;
-    var COLUMNS = M.COLUMNS;
-    var oldH = $("advisor-hours-card"); if (oldH) oldH.remove();
-    var oldT = $("targets-card"); if (oldT) oldT.remove();
+    ["manage-card", "targets-card", "advisor-hours-card"].forEach(function (id) {
+      var el = $(id); if (el) el.remove();
+    });
 
     var plan = (data && data.weeklyPlan) || [];
     if (!plan.length) {
@@ -26,60 +28,110 @@
 
     var name = (data && data.profile && data.profile.name) || email;
     var main = document.querySelector("main.page");
-    var headCols = COLUMNS.map(function (c) { return '<th>' + esc(c.label) + '</th>'; }).join("");
 
-    // ---- editable targets card (top of the page)
+    /* ---- shells ---- */
+    var mg = document.createElement("section");
+    mg.className = "card"; mg.id = "manage-card";
+    mg.innerHTML = '<div class="card-head"><h2>Activities</h2>' +
+      '<span class="legend-note">add / edit / complete / archive — saves automatically · ' + esc(name) + '</span></div>' +
+      '<div id="manage-wrap"></div>';
+
     var ts = document.createElement("section");
-    ts.className = "card";
-    ts.id = "targets-card";
+    ts.className = "card"; ts.id = "targets-card";
     ts.innerHTML = '<div class="card-head"><h2>Weekly target hours</h2>' +
-      '<span class="legend-note">editable by advisor · ' + esc(name) + ' · saves automatically</span></div>' +
-      '<div class="table-wrap" style="max-height:380px;overflow:auto;">' +
-      '<table class="hours-table compact"><thead><tr><th>Week</th><th>Week of</th><th>Focus</th>' +
-      headCols + '<th>Total</th></tr></thead><tbody id="targets-body"></tbody></table></div>' +
-      '<div class="hours-total">Defaults come from Abner\'s weekly rhythm and add up to the weekly target in his planning workbook — edit any cell and the track bars, target column and weekly chart update immediately.</div>';
-    main.insertBefore(ts, main.firstChild);
+      '<span class="legend-note">editable · ' + esc(name) + ' · saves automatically</span></div>' +
+      '<div id="targets-wrap"></div>' +
+      '<div class="hours-total">Targets start from the plan — edit any cell; the track bars, target column and weekly chart update immediately. Blank/0 = not scheduled that week (the box is greyed on the student page).</div>';
 
-    // ---- read-only hours card
     var hs = document.createElement("section");
-    hs.className = "card";
-    hs.id = "advisor-hours-card";
+    hs.className = "card"; hs.id = "advisor-hours-card";
     hs.innerHTML = '<div class="card-head"><h2>Weekly check-in · hours completed</h2>' +
       '<span class="legend-note">view only · ' + esc(name) + '</span></div>' +
-      '<div class="table-wrap" style="max-height:380px;overflow:auto;">' +
-      '<table class="hours-table compact"><thead><tr><th>Week</th><th>Week of</th><th>Focus</th><th>Target</th>' +
-      headCols + '</tr></thead><tbody id="advisor-hours-body"></tbody></table></div>' +
+      '<div id="advisor-hours-wrap"></div>' +
       '<div id="advisor-hours-total" class="hours-total"></div>';
+
+    main.insertBefore(mg, main.firstChild);
+    main.insertBefore(ts, mg.nextSibling);
     main.insertBefore(hs, ts.nextSibling);
 
-    var hoursByWeek = {};
-    var targetsByWeek = {};
+    var activities = [];
+    var hoursMap = {};
+    var targetsMap = {};
 
-    function targetFor(p) { return targetsByWeek[p.week] || M.defaultTargets(p.week, Number(p.target) || 0, p.focus); }
+    function actsAll() { return M.sortActs(activities); }
+    function actsForTargets() { return M.sortActs(activities.filter(function (a) { return a.status !== "completed"; })); }
+    function actsActive() { return M.sortActs(activities.filter(function (a) { return a.status === "active"; })); }
+
+    function drawManage() {
+      var acts = actsAll();
+      if (!acts.length) { $("manage-wrap").innerHTML = '<div class="hours-total">No activities yet — add one.</div>'; return; }
+      var head = '<thead><tr><th>#</th><th>Name</th><th>Category</th><th>Color</th><th>Weekly target</th><th>Start wk</th><th>End wk</th><th>Status</th><th>Next milestone</th><th>Description</th><th></th></tr></thead>';
+      var rows = acts.map(function (a) {
+        var colorOpts = COLORS.map(function (c) { return '<option value="' + c + '"' + (a.color === c ? ' selected' : '') + '>' + c + '</option>'; }).join("");
+        var statusOpts = STATUSES.map(function (s) { return '<option value="' + s + '"' + (a.status === s ? ' selected' : '') + '>' + s + '</option>'; }).join("");
+        return '<tr data-id="' + esc(a.id) + '">' +
+          '<td><input type="number" class="hours-input manage-input" data-id="' + esc(a.id) + '" data-field="sort" value="' + (Number(a.sort) || 0) + '" style="width:38px"></td>' +
+          '<td><input class="hours-input manage-input" data-id="' + esc(a.id) + '" data-field="name" value="' + esc(a.name) + '" style="width:120px"></td>' +
+          '<td><input class="hours-input manage-input" data-id="' + esc(a.id) + '" data-field="category" value="' + esc(a.category || "") + '" style="width:80px"></td>' +
+          '<td><select class="manage-input" data-id="' + esc(a.id) + '" data-field="color" style="font-size:11px;padding:3px;border:1px solid #d0d7e3;border-radius:6px">' + colorOpts + '</select></td>' +
+          '<td><input type="number" min="0" step="0.5" class="hours-input manage-input" data-id="' + esc(a.id) + '" data-field="weekly_target" value="' + (Number(a.weekly_target) || 0) + '" style="width:48px"></td>' +
+          '<td><input type="number" min="1" max="53" class="hours-input manage-input" data-id="' + esc(a.id) + '" data-field="start_week" value="' + (Number(a.start_week) || 1) + '" style="width:38px"></td>' +
+          '<td><input type="number" min="1" max="53" class="hours-input manage-input" data-id="' + esc(a.id) + '" data-field="end_week" value="' + (Number(a.end_week) || 53) + '" style="width:38px"></td>' +
+          '<td><select class="manage-input" data-id="' + esc(a.id) + '" data-field="status" style="font-size:11px;padding:3px;border:1px solid #d0d7e3;border-radius:6px">' + statusOpts + '</select></td>' +
+          '<td><input class="hours-input manage-input" data-id="' + esc(a.id) + '" data-field="next_milestone" value="' + esc(a.next_milestone || "") + '" style="width:130px"></td>' +
+          '<td><input class="hours-input manage-input" data-id="' + esc(a.id) + '" data-field="description" value="' + esc(a.description || "") + '" style="width:220px"></td>' +
+          '<td><button type="button" class="del-activity" data-id="' + esc(a.id) + '" style="' + miniBtn + '">Delete</button></td></tr>';
+      }).join("");
+      $("manage-wrap").innerHTML = '<div class="table-wrap" style="max-height:340px;overflow:auto;"><table class="hours-table compact">' + head + '<tbody>' + rows + '</tbody></table></div>' +
+        '<div style="margin-top:8px;"><button type="button" id="add-activity" style="' + miniBtn + '">+ Add activity</button></div>';
+    }
+
+    function drawTargets() {
+      var acts = actsForTargets();
+      var heads = acts.map(function (a) { return '<th>' + esc(a.name) + '</th>'; }).join("");
+      var rows = plan.map(function (p) {
+        var wk = p.week;
+        var cells = acts.map(function (a) {
+          var v = M.targetFor(a, wk, targetsMap);
+          return '<td><input type="number" min="0" step="0.5" class="hours-input target-input" data-week="' + wk +
+            '" data-activity="' + esc(a.id) + '" value="' + v + '"></td>';
+        }).join("");
+        var tot = 0; acts.forEach(function (a) { tot += M.targetFor(a, wk, targetsMap); });
+        return '<tr data-week="' + wk + '"><td>' + wk + '</td><td>' + esc(p.week_of) + '</td><td>' + esc(p.focus) + '</td>' +
+          cells + '<td data-total-week="' + wk + '">' + tot + ' h</td></tr>';
+      }).join("");
+      $("targets-wrap").innerHTML = '<div class="table-wrap" style="max-height:380px;overflow:auto;">' +
+        '<table class="hours-table compact"><thead><tr><th>Week</th><th>Week of</th><th>Focus</th>' + heads + '<th>Total</th></tr></thead>' +
+        '<tbody>' + rows + '</tbody></table></div>';
+    }
 
     function drawHours() {
-      $("advisor-hours-body").innerHTML = plan.map(function (p) {
+      var acts = actsAll();
+      var active = actsActive();
+      var heads = acts.map(function (a) { return '<th>' + esc(a.name) + '</th>'; }).join("");
+      var rows = plan.map(function (p) {
         var wk = p.week;
-        var r = hoursByWeek[wk];
-        var t = targetFor(p);
-        var cells = COLUMNS.map(function (c) {
-          var v = ((num(t[c.key]) || 0) > 0 && r) ? num(r[c.key]) : null;
-          return '<td>' + (v === null ? "—" : v + " h") + '</td>';
+        var tgtActive = M.totalTarget(active, wk, targetsMap);
+        var cells = acts.map(function (a) {
+          var h = M.hoursFor(hoursMap, a.id, wk);
+          var tg = M.targetFor(a, wk, targetsMap);
+          return '<td>' + (h === null || tg <= 0 ? "—" : h + " h") + '</td>';
         }).join("");
         return '<tr><td>' + wk + '</td><td>' + esc(p.week_of) + '</td><td>' + esc(p.focus) + '</td>' +
-          '<td data-target-week="' + wk + '">' + M.weekTargetTotal(t) + ' h</td>' + cells + '</tr>';
+          '<td data-htarget-week="' + wk + '">' + tgtActive + ' h</td>' + cells + '</tr>';
       }).join("");
+      $("advisor-hours-wrap").innerHTML = '<div class="table-wrap" style="max-height:380px;overflow:auto;">' +
+        '<table class="hours-table compact"><thead><tr><th>Week</th><th>Week of</th><th>Focus</th><th>Target</th>' + heads + '</tr></thead>' +
+        '<tbody>' + rows + '</tbody></table></div>';
       var logged = 0, planned = 0, n = 0;
       plan.forEach(function (p) {
-        var r = hoursByWeek[p.week];
-        var tg = targetFor(p);
-        var activeSum = 0;
-        COLUMNS.forEach(function (c) { if ((num(tg[c.key]) || 0) > 0) activeSum += num(r ? r[c.key] : null) || 0; });
-        if (r && activeSum > 0) {
-          logged += activeSum;
-          planned += M.weekTargetTotal(tg);
-          n++;
-        }
+        var wk = p.week, wl = 0, any = false;
+        active.forEach(function (a) {
+          if (M.targetFor(a, wk, targetsMap) <= 0) return;
+          var h = M.hoursFor(hoursMap, a.id, wk);
+          if (h) { wl += h; any = true; }
+        });
+        if (any) { logged += wl; planned += M.totalTarget(active, wk, targetsMap); n++; }
       });
       $("advisor-hours-total").textContent = n
         ? "Logged " + (Math.round(logged * 10) / 10) + " h across " + n + " week" + (n === 1 ? "" : "s") +
@@ -87,57 +139,100 @@
         : "No hours logged yet.";
     }
 
-    function drawTargets() {
-      $("targets-body").innerHTML = plan.map(function (p) {
-        var wk = p.week;
-        var t = targetFor(p);
-        var inputs = COLUMNS.map(function (c) {
-          var v = num(t[c.key]);
-          return '<td><input type="number" min="0" step="0.5" class="hours-input target-input" data-week="' + wk +
-            '" data-key="' + c.key + '" value="' + (v === null ? 0 : v) + '"></td>';
-        }).join("");
-        return '<tr data-week="' + wk + '"><td>' + wk + '</td><td>' + esc(p.week_of) + '</td><td>' + esc(p.focus) + '</td>' +
-          inputs + '<td data-total-week="' + wk + '">' + M.weekTargetTotal(t) + ' h</td></tr>';
-      }).join("");
-    }
-
-    function refreshDash() {
-      M.applyToData(data, hoursByWeek, targetsByWeek);
+    function applyDash() {
+      M.applyToData(data, activities, hoursMap, targetsMap);
       if (window.caseRender) window.caseRender(data);
-      drawHours();
     }
 
-    $("targets-body").addEventListener("change", function (ev) {
-      var inp = ev.target;
-      if (!inp.classList || !inp.classList.contains("target-input")) return;
-      var wk = Number(inp.dataset.week);
-      var p = plan.filter(function (x) { return x.week === wk; })[0] || { week: wk, target: 0 };
-      var row = targetsByWeek[wk] || (targetsByWeek[wk] = M.defaultTargets(wk, Number(p.target) || 0, p.focus));
-      row.week = wk;
-      var raw = inp.value.trim();
-      var val = raw === "" ? 0 : Number(raw);
-      if (isNaN(val) || val < 0) { inp.value = row[inp.dataset.key]; return; }
-      row[inp.dataset.key] = val;
-      var payload = { student_email: email.toLowerCase(), week: wk, updated_at: new Date().toISOString() };
-      COLUMNS.forEach(function (c) { payload[c.key] = num(row[c.key]) || 0; });
-      sb.from("targets").upsert(payload, { onConflict: "student_email,week" }).then(function (res) {
-        if (res.error) { console.error("target save failed", res.error); inp.style.borderColor = "#be3c3c"; }
-        else { inp.style.borderColor = ""; }
+    function renderAll() {
+      drawManage();
+      drawTargets();
+      drawHours();
+      applyDash();
+    }
+
+    function loadAll(first) {
+      Promise.all([
+        sb.from("activities").select("*").eq("student_email", email.toLowerCase()),
+        sb.from("activity_hours").select("activity_id,week,hours").eq("student_email", email.toLowerCase()),
+        sb.from("activity_targets").select("activity_id,week,target").eq("student_email", email.toLowerCase())
+      ]).then(function (res) {
+        activities = res[0].data || [];
+        hoursMap = {};
+        (res[1].data || []).forEach(function (r) { hoursMap[M.key(r.activity_id, r.week)] = r.hours; });
+        targetsMap = {};
+        (res[2].data || []).forEach(function (r) { targetsMap[M.key(r.activity_id, r.week)] = r.target; });
+        renderAll();
       });
-      var totEl = document.querySelector('[data-total-week="' + wk + '"]');
-      if (totEl) totEl.textContent = M.weekTargetTotal(row) + " h";
-      refreshDash();
+    }
+
+    /* ---- manage activities ---- */
+    mg.addEventListener("change", function (ev) {
+      var el = ev.target;
+      if (!el.classList || !el.classList.contains("manage-input")) return;
+      var id = el.dataset.id, field = el.dataset.field;
+      var act = activities.filter(function (a) { return a.id === id; })[0];
+      if (!act) return;
+      var val = el.value;
+      if (el.type === "number") val = val === "" ? 0 : Number(val);
+      var upd = {}; upd[field] = val;
+      act[field] = val;
+      sb.from("activities").update(upd).eq("id", id).then(function (res) {
+        if (res.error) { console.error("activity save failed", res.error); el.style.borderColor = "#be3c3c"; }
+        else { el.style.borderColor = ""; }
+      });
+      renderAll();
+    });
+    mg.addEventListener("click", function (ev) {
+      var t = ev.target;
+      if (t.id === "add-activity") {
+        var maxSort = 0;
+        activities.forEach(function (a) { maxSort = Math.max(maxSort, Number(a.sort) || 0); });
+        sb.from("activities").insert({
+          student_email: email.toLowerCase(), name: "New activity", category: "", color: "blue",
+          status: "active", weekly_target: 0, start_week: 1, end_week: 53,
+          description: "", next_milestone: "", sort: maxSort + 1
+        }).then(function (res) {
+          if (res.error) console.error("add activity failed", res.error);
+          loadAll(true);
+        });
+      } else if (t.classList && t.classList.contains("del-activity")) {
+        var id = t.dataset.id;
+        if (!window.confirm("Delete this activity? Its logged hours and targets will be removed.")) return;
+        sb.from("activities").delete().eq("id", id).then(function (res) {
+          if (res.error) console.error("delete activity failed", res.error);
+          loadAll(true);
+        });
+      }
     });
 
-    Promise.all([
-      sb.from("hours").select("week,english,statistics,ig,service,satact,modeling,other,hours").eq("student_email", email.toLowerCase()),
-      sb.from("targets").select("week,english,statistics,ig,service,satact,modeling,other").eq("student_email", email.toLowerCase())
-    ]).then(function (res) {
-      (res[0].data || []).forEach(function (r) { hoursByWeek[Number(r.week)] = r; });
-      (res[1].data || []).forEach(function (r) { targetsByWeek[Number(r.week)] = r; });
+    /* ---- target editing ---- */
+    ts.addEventListener("change", function (ev) {
+      var el = ev.target;
+      if (!el.classList || !el.classList.contains("target-input")) return;
+      var actId = el.dataset.activity, wk = Number(el.dataset.week);
+      var raw = el.value.trim();
+      var val = raw === "" ? 0 : Number(raw);
+      if (isNaN(val) || val < 0) { el.value = M.targetFor(activities.filter(function (a) { return a.id === actId; })[0] || {}, wk, targetsMap); return; }
+      targetsMap[M.key(actId, wk)] = val;
+      sb.from("activity_targets").upsert(
+        { student_email: email.toLowerCase(), activity_id: actId, week: wk, target: val },
+        { onConflict: "activity_id,week" }
+      ).then(function (res) {
+        if (res.error) { console.error("target save failed", res.error); el.style.borderColor = "#be3c3c"; }
+        else { el.style.borderColor = ""; }
+      });
+      /* update totals in the two tables without rebuilding the target inputs */
+      var row = el.closest("tr");
+      var actsT = actsForTargets();
+      var tot = 0; actsT.forEach(function (a) { tot += M.targetFor(a, wk, targetsMap); });
+      var totCell = row ? row.querySelector('[data-total-week="' + wk + '"]') : null;
+      if (totCell) totCell.textContent = tot + " h";
+      var hCell = document.querySelector('[data-harget-week="' + wk + '"]');
       drawHours();
-      drawTargets();
-      refreshDash();
+      applyDash();
     });
+
+    loadAll(true);
   };
 })();
