@@ -23,6 +23,7 @@
     sec.id = "transcript-card";
     sec.innerHTML = '<div class="card-head"><h2>Transcript &amp; GPA</h2>' +
       '<span class="legend-note">' + (editable ? "edit courses &amp; grades — GPA updates automatically" : "read only") + '</span></div>' +
+      '<div id="transcript-curriculum-wrap" style="margin:6px 0 10px;font-size:12px;color:#6e7a8a;"></div>' +
       '<div id="transcript-gpa" class="hours-total"></div><div id="transcript-wrap"></div>' +
       (editable ? '<div style="margin-top:8px;"><button type="button" id="transcript-add" style="font-size:11px;padding:5px 10px;border:1px solid #d0d7e3;border-radius:7px;background:#fff;color:#1f3a5f;cursor:pointer;">+ Add course</button><span id="transcript-msg" class="legend-note" style="margin-left:8px;"></span></div>' : '');
     main.appendChild(sec);
@@ -66,6 +67,26 @@
       }
       $("transcript-gpa").textContent = gpaText();
     }
+    var CURRICULA = ["", "IGCSE", "A-Level", "OSSD", "AP", "IB", "Regular"];
+    function drawCurriculum() {
+      var w = $("transcript-curriculum-wrap");
+      if (!w) return;
+      if (editable) {
+        var opts = CURRICULA.map(function (c) {
+          return '<option value="' + c + '"' + ((data.curriculum || "") === c ? ' selected' : '') + '>' + (c || "—") + '</option>';
+        }).join("");
+        w.innerHTML = 'Curriculum: <select id="transcript-curriculum" style="font-size:12px;padding:4px 6px;border:1px solid #d0d7e3;border-radius:6px;">' + opts + '</select>';
+        $("transcript-curriculum").addEventListener("change", function () {
+          data.curriculum = this.value;
+          sb.from("students").update({ data: data }).eq("email", email.toLowerCase()).then(function (res) {
+            if (res.error) console.error("curriculum save failed", res.error);
+          });
+        });
+      } else {
+        w.textContent = "Curriculum: " + (data.curriculum || "—");
+      }
+    }
+    drawCurriculum();
     function load() {
       sb.from("transcript").select("*").eq("student_email", email.toLowerCase()).order("created_at").then(function (res) {
         rows = res.data || [];
