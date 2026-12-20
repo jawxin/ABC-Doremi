@@ -120,6 +120,30 @@ def main():
                     "link": cell(ws2, r, 8),
                 })
             data["summer"] = summer
+            if "Weekly Check-in" in wb2.sheetnames:
+                ws3 = wb2["Weekly Check-in"]
+                plan = []
+                for r in range(2, ws3.max_row + 1):
+                    wk = cell(ws3, r, 1)
+                    if not wk:
+                        continue
+                    try:
+                        wn = int(float(wk))
+                    except ValueError:
+                        continue
+                    wdate = ws3.cell(row=r, column=2).value
+                    if hasattr(wdate, "strftime"):
+                        week_of = wdate.strftime("%b %d").replace(" 0", " ")
+                    else:
+                        week_of = cell(ws3, r, 2)
+                    plan.append({
+                        "week": wn,
+                        "week_of": week_of,
+                        "focus": cell(ws3, r, 3),
+                        "target": num(cell(ws3, r, 4)) or 0,
+                    })
+                if plan:
+                    data["weeklyPlan"] = plan
             data["summerNote"] = ("Not yet decided - early-bird deadlines: Jan 15, 2027 (Cornell) "
                                   "and Jan 27, 2027 (Wharton); decide before the priority deadline.")
 
