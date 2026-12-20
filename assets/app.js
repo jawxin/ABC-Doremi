@@ -1,0 +1,252 @@
+/* Student Case Dashboard — static renderer.
+   Reads window.DASHBOARD_DATA (single student object, an array, or {students:[...]}).
+   Use "Load data" to pick a local JSON exported by tools/xlsx_to_json.py. */
+(function () {
+  "use strict";
+
+  var MONTHS = ["Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"];
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function render(data) {
+    var p = data.profile || {};
+    $("student-name").textContent = p.name || "—";
+    $("student-subline").textContent = [p.grade, p.season, p.degree, p.manager ? "Case manager: " + p.manager : ""]
+      .filter(Boolean).join(" · ");
+    $("next-deadline").textContent = p.next_deadline || "—";
+    $("days-out").textContent = p.days_out || "—";
+    $("tracks-active").textContent = (data.tracks || []).length;
+
+    renderKpis(data.kpis || []);
+    renderTracks(data.tracks || []);
+    renderMilestones(data.milestones || []);
+    renderRisks(data.risks || []);
+    renderActions(data.actions || []);
+    renderGantt(data.plan || [], data.blackouts || []);
+    renderWeeks(data.weekly || [], p);
+
+    $("foot-left").textContent = "Prepared by the case-management team" +
+      (p.report_date ? " · data as of " + p.report_date : "");
+    document.title = (p.name ? p.name + " · " : "") + "Student Case Dashboard";
+  }
+
+  function renderKpis(kpis) {
+    $("kpis").innerHTML = kpis.map(function (k) {
+      var pct = Math.max(0, Math.min(1, Number(k.progress) || 0));
+      return '<div class="kpi" style="border-left-color: var(--' + esc(k.colour || "blue") + ')">' +
+        '<div class="k-label">' + esc(k.label) + '</div>' +
+        '<div class="k-value">' + esc(k.value) + '<span class="k-sub">' + esc(k.sub) + '</span></div>' +
+        '<div class="bar"><div class="bar-fill ' + esc(k.colour || "blue") + '" style="width:' + (pct * 100).toFixed(0) + '%"></div></div>' +
+        '</div>';
+    }).join("");
+  }
+
+  function renderTracks(tracks) {
+    $("tracks").innerHTML = tracks.map(function (t) {
+      var pct = Math.max(0, Math.min(1, Number(t.progress) || 0));
+      return '<div class="track">' +
+        '<div class="track-head">' +
+        '<div><span class="track-name">' + esc(t.name) + '</span> <span class="track-detail">' + esc(t.detail) + '</span></div>' +
+        (t.next ? '<span class="pill ' + esc(t.colour || "blue") + '">' + esc(t.next) + '</span>' : "") +
+        '</div>' +
+        '<div class="track-bar-row"><div class="bar"><div class="bar-fill ' + esc(t.colour || "blue") +
+        '" style="width:' + (pct * 100).toFixed(0) + '%"></div></div><span class="pct">' + (pct * 100).toFixed(0) + '%</span></div>' +
+        (t.latest ? '<div class="track-latest">' + esc(t.latest) + '</div>' : "") +
+        '</div>';
+    }).join("");
+  }
+
+  function renderMilestones(ms) {
+    $("milestones").innerHTML = ms.map(function (m) {
+      return '<li><span class="dot ' + esc(m.colour || "amber") + '"></span><span><span class="m-date">' +
+        esc(m.date) + '</span> ' + esc(m.label) + '</span></li>';
+    }).join("");
+  }
+
+  function renderRisks(risks) {
+    $("risks").innerHTML = risks.map(function (r) {
+      var lv = (r.level || "").toLowerCase();
+      var cls = lv === "high" ? " high" : lv === "low" ? " low" : "";
+      return '<span class="risk' + cls + '" title="' + esc(r.level || "") + '">' + esc(r.flag) + '</span>';
+    }).join("");
+  }
+
+  function renderActions(actions) {
+    $("actions").innerHTML = actions.map(function (a) {
+      var st = (a.status || "").toLowerCase();
+      var cls = st.indexOf("progress") >= 0 ? "in-progress" : st.indexOf("done") >= 0 || st.indexOf("complete") >= 0 ? "done" : "not-started";
+      return '<tr><td>' + esc(a.action) + '</td><td>' + esc(a.owner) + '</td><td>' + esc(a.due) + '</td>' +
+        '<td><span class="status ' + cls + '">' + esc(a.status) + '</span></td></tr>';
+    }).join("");
+  }
+
+  function monthIndex(label) {
+    var s = String(label || "").trim().slice(0, 3);
+    var i = MONTHS.map(function (m) { return m.toLowerCase(); }).indexOf(s.toLowerCase());
+    return i;
+  }
+
+  function renderGantt(plan, blackouts) {
+    // visible months: from the earliest plan or blackout month to the latest
+    var lo = -1, hi = -1;
+    (plan || []).forEach(function (row) {
+      var s = monthIndex(row.start), e = monthIndex(row.end);
+      if (s >= 0 && (lo < 0 || s < lo)) lo = s;
+      if (e >= 0 && e > hi) hi = e;
+    });
+    (blackouts || []).forEach(function (b) {
+      var i = monthIndex(b.month);
+      if (i >= 0) { if (lo < 0 || i < lo) lo = i; if (i > hi) hi = i; }
+    });
+    if (lo < 0) lo = 0;
+    if (hi < lo) hi = lo;
+    var months = MONTHS.slice(lo, hi + 1);
+    var n = months.length;
+
+    var head = '<div class="gantt-grid">' +
+      '<div class="gantt-head-row"><div></div><div class="gantt-months" style="display:grid;grid-template-columns:repeat(' + n + ',1fr)">' +
+      months.map(function (m) { return "<div>" + m + "</div>"; }).join("") + '</div><div></div></div>';
+
+    var bandsHtml = function (withLabels) {
+      var out = "";
+      (blackouts || []).forEach(function (b) {
+        var i = monthIndex(b.month);
+        if (i < lo || i > hi) return;
+        var left = (i - lo) / n * 100;
+        out += '<div class="band" style="left:' + left + '%;width:' + (100 / n) + '%">' +
+          (withLabels ? '<div class="band-label">' + esc(b.label) + '</div>' : "") + '</div>';
+      });
+      return out;
+    };
+
+    var rows = (plan || []).map(function (row, idx) {
+      var s = monthIndex(row.start), e = monthIndex(row.end);
+      if (s < 0) s = lo;
+      if (e < 0) e = s;
+      if (e < s) e = s;
+      s = Math.max(s, lo); e = Math.min(e, hi);
+      var left = (s - lo) / n * 100, width = (e - s + 1) / n * 100;
+      return '<div class="gantt-track"><b>' + esc(row.track) + '</b><span>' + esc(row.focus || "") + '</span></div>' +
+        '<div class="gantt-lane">' + bandsHtml(idx === 0) +
+        '<div class="gantt-bar" style="left:' + left + '%;width:' + width + '%;background:var(--' + esc(row.colour || "blue") + ')"></div></div>' +
+        '<div class="gantt-hours">' + esc(row.hours) + '<small>h / wk</small></div>';
+    }).join("");
+
+    $("gantt").innerHTML = head + rows + "</div>";
+  }
+
+  function renderWeeks(weekly, p) {
+    if (!weekly.length) {
+      $("hours-big").textContent = "0";
+      $("hours-sub").textContent = "";
+      $("week-chart").innerHTML = "";
+      return;
+    }
+    var target = Number(p.hours_target) || Number(weekly[weekly.length - 1].target) || 12;
+
+    // bars: last 8 weeks
+    var bars = weekly.slice(-8);
+    var maxV = Math.max.apply(null, bars.map(function (w) {
+      return Math.max(Number(w.hours) || 0, Number(w.target) || target);
+    }).concat([target, 1]));
+    var cols = bars.map(function (w) {
+      var h = Number(w.hours);
+      var t = Number(w.target) || target;
+      var has = w.hours !== null && w.hours !== undefined && w.hours !== "";
+      var pct = has ? Math.max(2, Math.round((h / maxV) * 100)) : 0;
+      var cls = !has ? "empty" : (h >= t ? "ok" : "short");
+      return '<div class="week-col"><div class="week-bar ' + cls + '" style="height:' + pct + '%" title="' +
+        esc(w.week_of) + ": " + (has ? h + " h · target " + t + " h" : "no data") + '"></div></div>';
+    }).join("");
+    var targetPct = Math.round((target / maxV) * 100);
+    $("week-chart").innerHTML = cols + '<div class="week-target" style="bottom:' + targetPct + '%"></div>';
+    $("week-title").textContent = "Last " + bars.length + " weeks · target " + target + " h";
+
+    var labels = document.createElement("div");
+    labels.className = "week-labels";
+    labels.innerHTML = bars.map(function (w) {
+      return "<div>" + esc(w.week_of || "") + "</div>";
+    }).join("");
+    // insert labels after the chart
+    var chart = $("week-chart");
+    if (chart.nextElementSibling && chart.nextElementSibling.className === "week-labels") {
+      chart.nextElementSibling.remove();
+    }
+    chart.parentNode.insertBefore(labels, chart.nextSibling);
+
+    // "hours logged this month": the latest month present in weekly
+    var last = bars[bars.length - 1];
+    var month = String(last.week_of || "").trim().slice(0, 3);
+    var inMonth = weekly.filter(function (w) { return String(w.week_of || "").trim().slice(0, 3) === month; });
+    var sum = 0;
+    inMonth.forEach(function (w) { sum += Number(w.hours) || 0; });
+    var weeksN = inMonth.length;
+    var exp = Math.round(weeksN * target);
+    $("hours-title").textContent = "Hours logged in " + month;
+    $("hours-big").textContent = sum;
+    $("hours-sub").textContent = "of " + exp + " · " + weeksN + " week" + (weeksN === 1 ? "" : "s") + " logged";
+    $("hours-bar").style.width = (exp ? Math.min(100, sum / exp * 100) : 0).toFixed(0) + "%";
+
+    $("week-meta").innerHTML =
+      '<span class="dot-note"><i style="background:var(--green)"></i>green = met target</span>' +
+      '<span class="dot-note"><i style="background:var(--amber)"></i>amber = short</span>' +
+      '<span class="dot-note"><i style="background:#d7dde6"></i>grey = no data</span>';
+  }
+
+  function pickData(raw) {
+    if (Array.isArray(raw)) return raw;
+    if (raw && Array.isArray(raw.students)) return raw.students;
+    return [raw];
+  }
+
+  function boot(raw) {
+    var list = pickData(raw);
+    // add a small selector if multiple students are in one file
+    var oldSel = $("student-select");
+    if (oldSel) oldSel.remove();
+    if (list.length > 1) {
+      var sel = document.createElement("select");
+      sel.id = "student-select";
+      sel.style.cssText = "margin-left:10px;padding:6px;border-radius:6px;border:1px solid #c9d6e8;";
+      list.forEach(function (d, i) {
+        var o = document.createElement("option");
+        o.value = i;
+        o.textContent = (d.profile && d.profile.name) || ("Student " + (i + 1));
+        sel.appendChild(o);
+      });
+      sel.addEventListener("change", function () { render(list[Number(sel.value)]); });
+      document.querySelector(".data-actions").insertBefore(sel, document.querySelector(".data-actions .btn"));
+      sel.addEventListener("click", function (e) { e.stopPropagation(); });
+    }
+    render(list[0]);
+  }
+
+  var fileInput = $("file-input");
+  if (fileInput) {
+    fileInput.addEventListener("change", function () {
+      var f = fileInput.files && fileInput.files[0];
+      if (!f) return;
+      var fr = new FileReader();
+      fr.onload = function () {
+        try {
+          boot(JSON.parse(String(fr.result)));
+        } catch (e) {
+          alert("That file is not valid JSON. Export it with tools/xlsx_to_json.py.");
+        }
+      };
+      fr.readAsText(f);
+    });
+  }
+
+  if (window.DASHBOARD_DATA) {
+    boot(window.DASHBOARD_DATA);
+  } else {
+    $("student-name").textContent = "No data";
+    $("student-subline").textContent = "Run tools/xlsx_to_json.py or click Load data.";
+  }
+})();
