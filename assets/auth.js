@@ -75,8 +75,20 @@
       var rows = res.data || [];
       return rows.filter(function (r) {
         return r.data && !r.is_advisor && Object.keys(r.data).length;
-      }).map(function (r) { return r.data; });
+      }).map(function (r) { var d = r.data; d.__email = r.email; return d; });
     });
+  }
+
+  function adminHours(list) {
+    if (!window.initAdvisorHours) return;
+    if (list.length) window.initAdvisorHours(list[0].__email, list[0]);
+    var sel = $("student-select");
+    if (sel) {
+      sel.addEventListener("change", function () {
+        var d = list[Number(sel.value)];
+        if (d) window.initAdvisorHours(d.__email, d);
+      });
+    }
   }
 
   function onSignedIn(user) {
@@ -84,7 +96,7 @@
     var email = (user.email || "").toLowerCase();
     if (mode === "admin") {
       loadAllStudents().then(function (list) {
-        if (list.length) window.caseBoot(list);
+        if (list.length) { window.caseBoot(list); adminHours(list); }
         else showLogin("No student dashboards are visible to this account.");
       }).catch(function (e) {
         showLogin("Could not load students: " + (e.message || e));
