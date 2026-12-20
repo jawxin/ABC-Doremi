@@ -340,5 +340,7 @@ window.ZH = {
   "Curriculum:": "课程体系：",
   "Curriculum": "课程体系",
   "OSSD": "OSSD",
-  "OSSD Applied": "OSSD 应用"
+  "OSSD Applied": "OSSD 应用",
+  "Prep schedule · Dec 2026 – Dec 2027": "准备计划 · 2026 年 12 月 – 2027 年 12 月",
+  "from Activities · shaded = exam window": "来自活动 · 着色 = 考试窗口"
 };
