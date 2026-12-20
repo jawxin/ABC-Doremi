@@ -327,5 +327,68 @@
       "note": "Statistics + IG prep",
       "verified": "N"
     }
-  ]
+  ],
+  "summer": [
+    {
+      "name": "Cornell SC Johnson Summer High School Program in Business & Economics (CICER)",
+      "focus": "Economics + data analytics",
+      "dates": "Jul 12–24, 2027 · 2 wks · Cornell campus",
+      "deadline": "Mar 31, 2027 · early-bird Jan 15, 2027",
+      "requirements": "TOEFL 80+ / IELTS 6+ / Duolingo 105+ (or letter that school teaches in English); transcript; 350-word statement; online form. Rolling review (~15 business days). Program fee $5,850 ($5,650 with early-bird discount).",
+      "status": "Shortlist — best fit",
+      "next": "Apply by Jan 15, 2027 for early-bird discount; choose Big Data & Business Analytics elective",
+      "link": "https://business.cornell.edu/summer-programs/high-school-program/"
+    },
+    {
+      "name": "Wharton Moneyball Academy (Penn)",
+      "focus": "Sports analytics / statistics & coding",
+      "dates": "2027 dates TBD · residential, Philadelphia · verify",
+      "deadline": "Priority Jan 27, 2027 · final Mar 19, 2027",
+      "requirements": "Grades 10–11; TOEFL new-scale 5+ (≈ legacy iBT 100); strong math + sports interest; coding helpful; 2 recommendations; $10,999.",
+      "status": "Optional — quant",
+      "next": "Apply by Jan 27, 2027 only if sports-analytics angle fits",
+      "link": "https://globalyouth.wharton.upenn.edu/programs-courses/moneyball-academy/"
+    },
+    {
+      "name": "Wharton Essentials of Finance (Penn)",
+      "focus": "Finance (quantitative)",
+      "dates": "Jun–Jul 2027 · 2 wks · 4 sessions (Session 1 starts Jun 6)",
+      "deadline": "Priority Jan 27, 2027 · final Mar 19, 2027",
+      "requirements": "TOEFL new-scale 5+ (≈ legacy iBT 100) / IELTS 7 / Duolingo 130; grades 9–11; GPA 3.3+; essays; 1 recommendation; transcript.",
+      "status": "Shortlist",
+      "next": "Apply by Jan 27, 2027 (allow time for tourist visa); compare with Data Science Academy",
+      "link": "https://globalyouth.wharton.upenn.edu/programs-courses/essentials-of-finance/"
+    },
+    {
+      "name": "Columbia University Pre-College — Economics / Business",
+      "focus": "Economics / business — university credit",
+      "dates": "Session A Jun 28–Jul 16, 2027 · Session B Jul 20–Aug 6 (3 wks, NYC)",
+      "deadline": "Mar 1, 2027 residential · Apr 1, 2027 commuter/online",
+      "requirements": "Rising grades 9–12; TOEFL not required but ~90 iBT / IELTS 6.5 expected; residential 16+ (15 allowed if turning 16 by Dec 31, 2027).",
+      "status": "Backup",
+      "next": "Apply by Mar 1, 2027; pick an economics or statistics course",
+      "link": "https://precollege.sps.columbia.edu/programs/summer-programs"
+    },
+    {
+      "name": "UC Berkeley Summer Sessions — Economics / Statistics",
+      "focus": "Economics / statistics — university credit",
+      "dates": "Session E Jul 26–Aug 13, 2027 · 3 wks",
+      "deadline": "Verify 2027 international deadline (normally spring)",
+      "requirements": "TOEFL iBT 80+ (or CET-4 493 / IELTS 6.5+); transcript; visiting international student; 90+ subjects open.",
+      "status": "Credit option",
+      "next": "Check 2027 course list (economics/statistics) and visa/enrollment dates",
+      "link": "https://summer.berkeley.edu/"
+    },
+    {
+      "name": "Georgetown Economics Policy Academy (Summer High School)",
+      "focus": "Economics & policy",
+      "dates": "Jun 27–Jul 16, 2027 · 3 wks · Washington DC",
+      "deadline": "May 1, 2027 (Summer Academies application)",
+      "requirements": "High school students; TOEFL not required for the Academies; online application + transcript; tuition extra.",
+      "status": "Backup — no TOEFL barrier",
+      "next": "Apply from Jan 2027; confirm cost, housing and English expectations",
+      "link": "https://summer.georgetown.edu/programs/SHS08/economics-policy-immersion/"
+    }
+  ],
+  "summerNote": "Not yet decided — early-bird deadlines: Jan 15, 2027 (Cornell) and Jan 27, 2027 (Wharton); decide before the priority deadline."
 }
