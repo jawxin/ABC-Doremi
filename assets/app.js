@@ -13,6 +13,40 @@
     });
   }
 
+  function parseMilestoneDate(s, now) {
+    var str = String(s || "");
+    var abbr = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    var mi = -1;
+    var m = str.match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/);
+    if (!m) return null;
+    mi = abbr.indexOf(m[1]);
+    var y = str.match(/\b(20\d{2})\b/);
+    var year = y ? Number(y[1]) : now.getFullYear();
+    var d = str.match(new RegExp(m[1] + "[^0-9]{0,4}(\\d{1,2})(?!\\d)"));
+    var day = d ? Number(d[1]) : 1;
+    var dt = new Date(year, mi, day);
+    if (!y && dt < now) dt = new Date(year + 1, mi, day);
+    return dt;
+  }
+
+  function nextMilestone(ms) {
+    var now = new Date();
+    now.setHours(0, 0, 0, 0);
+    var best = null, bestDate = null;
+    (ms || []).forEach(function (m) {
+      var d = parseMilestoneDate(m.date, now);
+      if (!d) return;
+      if (d < now) return;
+      if (!bestDate || d < bestDate) { bestDate = d; best = m; }
+    });
+    if (!best && (ms || []).length) {
+      var last = ms[ms.length - 1];
+      return { date: last.date, label: last.label, dateObj: parseMilestoneDate(last.date, now) };
+    }
+    if (!best) return null;
+    return { date: best.date, label: best.label, dateObj: bestDate };
+  }
+
   function render(data) {
     var p = data.profile || {};
     $("student-name").textContent = (p.name || "—") + (p.name_zh ? " " + p.name_zh : "");
@@ -21,6 +55,9 @@
     $("next-deadline").textContent = p.next_deadline || "—";
     $("days-out").textContent = p.days_out || "—";
     $("tracks-active").textContent = (data.tracks || []).length;
+    var nm = nextMilestone(data.milestones || []);
+    if ($("next-milestone")) $("next-milestone").textContent = nm ? nm.date : "—";
+    if ($("next-milestone-label")) $("next-milestone-label").textContent = nm ? nm.label : "";
 
     renderKpis(data.kpis || []);
     renderTracks(data.tracks || []);
