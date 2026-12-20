@@ -39,10 +39,10 @@
   function renderKpis(kpis) {
     $("kpis").innerHTML = kpis.map(function (k) {
       var pct = Math.max(0, Math.min(1, Number(k.progress) || 0));
-      return '<div class="kpi" style="border-left-color: var(--' + esc(k.colour || "blue") + ')">' +
+      return '<div class="kpi" style="border-left-color: var(--' + esc(k.color || "blue") + ')">' +
         '<div class="k-label">' + esc(k.label) + '</div>' +
         '<div class="k-value">' + esc(k.value) + '<span class="k-sub">' + esc(k.sub) + '</span></div>' +
-        '<div class="bar"><div class="bar-fill ' + esc(k.colour || "blue") + '" style="width:' + (pct * 100).toFixed(0) + '%"></div></div>' +
+        '<div class="bar"><div class="bar-fill ' + esc(k.color || "blue") + '" style="width:' + (pct * 100).toFixed(0) + '%"></div></div>' +
         '</div>';
     }).join("");
   }
@@ -53,9 +53,9 @@
       return '<div class="track">' +
         '<div class="track-head">' +
         '<div><span class="track-name">' + esc(t.name) + '</span> <span class="track-detail">' + esc(t.detail) + '</span></div>' +
-        (t.next ? '<span class="pill ' + esc(t.colour || "blue") + '">' + esc(t.next) + '</span>' : "") +
+        (t.next ? '<span class="pill ' + esc(t.color || "blue") + '">' + esc(t.next) + '</span>' : "") +
         '</div>' +
-        '<div class="track-bar-row"><div class="bar"><div class="bar-fill ' + esc(t.colour || "blue") +
+        '<div class="track-bar-row"><div class="bar"><div class="bar-fill ' + esc(t.color || "blue") +
         '" style="width:' + (pct * 100).toFixed(0) + '%"></div></div><span class="pct">' + (pct * 100).toFixed(0) + '%</span></div>' +
         (t.latest ? '<div class="track-latest">' + esc(t.latest) + '</div>' : "") +
         '</div>';
@@ -64,7 +64,7 @@
 
   function renderMilestones(ms) {
     $("milestones").innerHTML = ms.map(function (m) {
-      return '<li><span class="dot ' + esc(m.colour || "amber") + '"></span><span><span class="m-date">' +
+      return '<li><span class="dot ' + esc(m.color || "amber") + '"></span><span><span class="m-date">' +
         esc(m.date) + '</span> ' + esc(m.label) + '</span></li>';
     }).join("");
   }
@@ -134,7 +134,7 @@
       var left = (s - lo) / n * 100, width = (e - s + 1) / n * 100;
       return '<div class="gantt-track"><b>' + esc(row.track) + '</b><span>' + esc(row.focus || "") + '</span></div>' +
         '<div class="gantt-lane">' + bandsHtml(idx === 0) +
-        '<div class="gantt-bar" style="left:' + left + '%;width:' + width + '%;background:var(--' + esc(row.colour || "blue") + ')"></div></div>' +
+        '<div class="gantt-bar" style="left:' + left + '%;width:' + width + '%;background:var(--' + esc(row.color || "blue") + ')"></div></div>' +
         '<div class="gantt-hours">' + esc(row.hours) + '<small>h / wk</small></div>';
     }).join("");
 
@@ -196,7 +196,7 @@
     $("week-meta").innerHTML =
       '<span class="dot-note"><i style="background:var(--green)"></i>green = met target</span>' +
       '<span class="dot-note"><i style="background:var(--amber)"></i>amber = short</span>' +
-      '<span class="dot-note"><i style="background:#d7dde6"></i>grey = no data</span>';
+      '<span class="dot-note"><i style="background:#d7dde6"></i>gray = no data</span>';
   }
 
 
@@ -208,7 +208,7 @@
     card.hidden = false;
     $("summer-body").innerHTML = list.map(function (s) {
       var st = (s.status || "").toLowerCase();
-      var cls = st.indexOf("best fit") >= 0 || st === "shortlist" ? "green" : st.indexOf("backup") >= 0 ? "grey" : st.indexOf("credit") >= 0 ? "blue" : "amber";
+      var cls = st.indexOf("best fit") >= 0 || st === "shortlist" ? "green" : st.indexOf("backup") >= 0 ? "gray" : st.indexOf("credit") >= 0 ? "blue" : "amber";
       var nm = s.link ? '<a href="' + esc(s.link) + '" target="_blank" rel="noopener">' + esc(s.name) + '</a>' : esc(s.name);
       return '<tr><td><div class="s-name">' + nm + '</div></td>' +
         '<td>' + esc(s.focus || "") + '</td><td>' + esc(s.dates || "") + '</td><td>' + esc(s.deadline || "") + '</td>' +
@@ -292,13 +292,13 @@
         hours_target: n(prof["Weekly hours target"]) || 12
       },
       kpis: table("KPI", 6).map(function (r) {
-        return { label: r[1], value: r[2], sub: r[3], progress: n(r[4]), colour: r[5] || "blue" };
+        return { label: r[1], value: r[2], sub: r[3], progress: n(r[4]), color: r[5] || "blue" };
       }),
       tracks: table("Tracks", 7).map(function (r) {
-        return { name: r[1], detail: r[2], progress: n(r[3]), colour: r[4] || "blue", next: r[5], latest: r[6] };
+        return { name: r[1], detail: r[2], progress: n(r[3]), color: r[4] || "blue", next: r[5], latest: r[6] };
       }),
       milestones: table("Milestones", 4).map(function (r) {
-        return { date: r[1], label: r[2], colour: r[3] || "amber" };
+        return { date: r[1], label: r[2], color: r[3] || "amber" };
       }),
       risks: table("Risks", 3).map(function (r) {
         return { flag: r[1], level: r[2] };
@@ -307,7 +307,7 @@
         return { action: r[1], owner: r[2], due: r[3], status: r[4] };
       }),
       plan: table("Plan", 7).map(function (r) {
-        return { track: r[1], start: r[2], end: r[3], hours: n(r[4]), focus: r[5], colour: r[6] || "blue" };
+        return { track: r[1], start: r[2], end: r[3], hours: n(r[4]), focus: r[5], color: r[6] || "blue" };
       }),
       blackouts: table("Blackouts", 3).map(function (r) {
         return { label: r[1], month: r[2] };
@@ -411,7 +411,26 @@
     $("student-subline").textContent = "Add a JSON to data/students.json or click Load data.";
   }
 
+  function singleStudentFile() {
+    if (window.STUDENT_FILE) return String(window.STUDENT_FILE);
+    var m = /[?&]s=([^&]+)/.exec(location.search);
+    if (!m) return null;
+    var id = decodeURIComponent(m[1]);
+    return /\.json$/i.test(id) ? id : id + ".json";
+  }
+
   (function start() {
+    var single = singleStudentFile();
+    if (single && (location.protocol === "http:" || location.protocol === "https:")) {
+      fetch("data/" + single, { cache: "no-store" }).then(function (r) {
+        if (!r.ok) throw new Error("not found");
+        return r.json();
+      }).then(function (d) { boot([d]); }).catch(function () {
+        if (window.DASHBOARD_DATA) boot(window.DASHBOARD_DATA);
+        else noData();
+      });
+      return;
+    }
     if (location.protocol === "http:" || location.protocol === "https:") {
       loadFromRepo().then(function (list) { boot(list); }).catch(function () {
         if (window.DASHBOARD_DATA) boot(window.DASHBOARD_DATA);
