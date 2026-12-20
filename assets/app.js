@@ -29,6 +29,7 @@
     renderActions(data.actions || []);
     renderGantt(data.plan || [], data.blackouts || []);
     renderWeeks(data.weekly || [], p);
+    renderSummer(data);
 
     $("foot-left").textContent = "Prepared by the case-management team" +
       (p.report_date ? " · data as of " + p.report_date : "");
@@ -196,6 +197,24 @@
       '<span class="dot-note"><i style="background:var(--green)"></i>green = met target</span>' +
       '<span class="dot-note"><i style="background:var(--amber)"></i>amber = short</span>' +
       '<span class="dot-note"><i style="background:#d7dde6"></i>grey = no data</span>';
+  }
+
+
+  function renderSummer(data) {
+    var card = $("summer-card");
+    if (!card) return;
+    var list = data.summer || [];
+    if (!list.length) { card.hidden = true; return; }
+    card.hidden = false;
+    $("summer-body").innerHTML = list.map(function (s) {
+      var st = (s.status || "").toLowerCase();
+      var cls = st.indexOf("best fit") >= 0 || st === "shortlist" ? "green" : st.indexOf("backup") >= 0 ? "grey" : st.indexOf("credit") >= 0 ? "blue" : "amber";
+      var nm = s.link ? '<a href="' + esc(s.link) + '" target="_blank" rel="noopener">' + esc(s.name) + '</a>' : esc(s.name);
+      return '<tr><td><div class="s-name">' + nm + '</div></td>' +
+        '<td>' + esc(s.focus || "") + '</td><td>' + esc(s.dates || "") + '</td><td>' + esc(s.deadline || "") + '</td>' +
+        '<td><span class="s-pill ' + cls + '">' + esc(s.status || "") + '</span></td></tr>';
+    }).join("");
+    $("summer-note").textContent = data.summerNote || "Not yet decided.";
   }
 
   function pickData(raw) {
