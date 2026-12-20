@@ -301,45 +301,68 @@
     };
   }
 
+  /* One entry point for both the file picker and drag-and-drop. */
+  function handleFile(f) {
+    if (!f) return;
+    var name = (f.name || "").toLowerCase();
+    if (name.endsWith(".xlsx") || name.endsWith(".xls")) {
+      if (typeof XLSX === "undefined") {
+        alert("The Excel reader did not load. Use the JSON export (tools/xlsx_to_json.py) instead.");
+        return;
+      }
+      var fr = new FileReader();
+      fr.onload = function () {
+        try {
+          var wb = XLSX.read(new Uint8Array(fr.result), { type: "array" });
+          var data = workbookToData(wb);
+          if (!data.profile.name) {
+            alert("This workbook does not look like a Student Case Dashboard backbone (no Profile sheet or Student name).");
+            return;
+          }
+          boot(data);
+        } catch (e) {
+          alert("Could not read the workbook: " + e.message);
+        }
+      };
+      fr.readAsArrayBuffer(f);
+      return;
+    }
+    var fr2 = new FileReader();
+    fr2.onload = function () {
+      try {
+        boot(JSON.parse(String(fr2.result)));
+      } catch (e) {
+        alert("That file is not valid JSON. Use a .json export or an .xlsx backbone workbook.");
+      }
+    };
+    fr2.readAsText(f);
+  }
+
   var fileInput = $("file-input");
   if (fileInput) {
     fileInput.addEventListener("change", function () {
-      var f = fileInput.files && fileInput.files[0];
-      if (!f) return;
-      var name = (f.name || "").toLowerCase();
-      if (name.endsWith(".xlsx") || name.endsWith(".xls")) {
-        if (typeof XLSX === "undefined") {
-          alert("The Excel reader did not load. Use the JSON export (tool/xlsx_to_json.py) instead.");
-          return;
-        }
-        var fr = new FileReader();
-        fr.onload = function () {
-          try {
-            var wb = XLSX.read(new Uint8Array(fr.result), { type: "array" });
-            var data = workbookToData(wb);
-            if (!data.profile.name) {
-              alert("This workbook does not look like a Student Case Dashboard backbone (no Profile sheet or Student name).");
-              return;
-            }
-            boot(data);
-          } catch (e) {
-            alert("Could not read the workbook: " + e.message);
-          }
-        };
-        fr.readAsArrayBuffer(f);
-        return;
-      }
-      var fr2 = new FileReader();
-      fr2.onload = function () {
-        try {
-          boot(JSON.parse(String(fr2.result)));
-        } catch (e) {
-          alert("That file is not valid JSON. Use a .json export or an .xlsx backbone workbook.");
-        }
-      };
-      fr2.readAsText(f);
+      handleFile(fileInput.files && fileInput.files[0]);
+      fileInput.value = "";
     });
   }
+
+  /* Drag the workbook (or a JSON) anywhere onto the page. */
+  window.addEventListener("dragover", function (e) {
+    if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], "Files") >= 0) {
+      e.preventDefault();
+      document.body.classList.add("dragging");
+    }
+  });
+  window.addEventListener("dragleave", function (e) {
+    if (e.relatedTarget === null) document.body.classList.remove("dragging");
+  });
+  window.addEventListener("drop", function (e) {
+    document.body.classList.remove("dragging");
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+      e.preventDefault();
+      handleFile(e.dataTransfer.files[0]);
+    }
+  });
 
   /* Live mode: read data/students.json (a manifest of JSON files in data/).
      Adding or editing a file in the repository updates the dashboard on the
