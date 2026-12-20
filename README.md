@@ -1,53 +1,63 @@
 # Student Case Dashboard
 
-A single-page, static dashboard for a student case: scores (TOEFL, SAT, GPA, AMC), service tracks, key dates, risk flags, this month's actions, prep schedule and weekly hours.
+A single-page dashboard for a student case: scores (TOEFL, SAT, GPA, AMC), service tracks, key dates, risk flags, this month's actions, prep schedule and weekly hours. A planning dashboard page (weekly rhythm, monthly plan, summer shortlist, weekly check-in) is included too.
 
-Pure HTML/CSS/JavaScript — no build step, no server. It ships with demo data and can display a real student's data loaded from a local file in the browser, so real data never reaches the public repository.
+Pure HTML/CSS/JavaScript — no build step, no server code. Real student dashboards can be served through **Supabase sign-in** (row-level security: each student sees only their own row, an advisor sees all). The repository itself carries demo data only.
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `index.html` | Case dashboard page |
+| `index.html` | Public case dashboard (demo data + **Load data**) |
+| `abner.html` | Student sign-in page — after login shows that student's dashboard |
+| `admin.html` | Advisor sign-in page — after login shows every student |
 | `planning.html` | Planning dashboard page |
-| `assets/planning.js` | Renders the planning page; handles **Load data** |
-| `data/planning-example.js` | Demo planning data (fictional student) |
-| `assets/styles.css` | Layout and colors |
+| `assets/auth.js` | Supabase sign-in, student/advisor loading |
+| `assets/supabase.min.js` | Supabase JS client (bundled locally) |
 | `assets/app.js` | Renders the dashboard; handles **Load data** |
-| `data/example.json` | Demo student (Mei Lin, fictional) |
-| `data/example.js` | Same demo wrapped for opening the page from disk |
-| `data/students.json` | Manifest of the JSON files the site loads by default — demo only |
+| `assets/planning.js` | Renders the planning page; handles **Load data** |
+| `assets/styles.css` | Layout, colors and sign-in form |
+| `data/example.json` / `data/example.js` | Demo student (Mei Lin, fictional) |
+| `data/planning-example.js` | Demo planning data (fictional student) |
+| `data/students.json` | Manifest for the public demo page — demo only |
 | `tools/xlsx_to_json.py` | Converts a `*_Backbone.xlsx` workbook into the JSON the page reads |
+| `tools/supabase-schema.sql` | Tables + row-level security policies for Supabase |
+| `tools/make_student_pages.py` | Builds per-student demo pages from `data/students.json` |
 | `xlsx.full.min.js` | SheetJS (Apache-2.0), bundled so the browser can read a workbook directly |
 
-## Preview locally
+## Sign-in (Supabase)
 
-Double-click `index.html`, or serve the folder:
+Project: `xgtknyheypbnplhpxxrh` (Free plan).
+
+- Run `tools/supabase-schema.sql` once in the Supabase SQL Editor (creates `public.students`, the `is_advisor()` helper and the read policy).
+- In **Authentication → Users**, create one account per student and one for the advisor (use *Create new user* + *Auto Confirm User*). Email/password sign-in is used.
+- In **Authentication → Sign In / Providers**, turn **Allow new users to sign up** off.
+- Add a row to `public.students` for each account: `email` must match the login email; `data` is the dashboard JSON (from `tools/xlsx_to_json.py`); `is_advisor = true` for the advisor row.
+- Student link: `/abner.html` (any student can use it — they see their own dashboard). Advisor link: `/admin.html`.
+- Real student data lives in Supabase, **not** in this repository.
+
+## Preview locally
 
 ```bash
 python -m http.server 8765
 # open http://localhost:8765
 ```
 
-## Show a real student (without publishing the data)
+## Show a real student locally (no sign-in, no publishing)
 
-1. Open the student's backbone workbook (`Abner_Dashboard_Backbone.xlsx` and the like).
-2. Convert it to JSON:
+1. Open the student's backbone workbook and convert it:
 
 ```bash
-python tools/xlsx_to_json.py Abner_Dashboard_Backbone.xlsx -o abner.json
+python tools/xlsx_to_json.py Abner_Dashboard_Backbone.xlsx --summer "Abner Wu - Planning Dashboard.xlsx" -o abner.json
 ```
 
-   (`pip install openpyxl` if needed.)
-3. On the site — local or https://jawxin.github.io/ABC-Doremi/ — click **Load data** and choose the workbook (`.xlsx`) itself, or drag the file onto the page. JSON from step 2 also works. Everything is parsed in the browser.
-
-The JSON is read by the browser with `FileReader`; it is never uploaded, and it disappears when the page is reloaded.
+2. On the page, click **Load data** and choose the workbook (`.xlsx`) or the JSON. Everything is parsed in the browser.
 
 ## Privacy
 
-- **Do not commit a real student's JSON or workbook to this public repository.** The header of the dashboard itself says *CONFIDENTIAL*, and the repo is visible to anyone.
-- The repository ships with **example data only** (Mei Lin). `.gitignore` keeps JSON data files, workbooks and PDFs out unless they are the demo files.
-- If real data ever needs to be on the web itself, that requires access control — a private server, not GitHub Pages. Pages is public by nature.
+- The repository ships with **demo data only** (Mei Lin / Jordan Li). `.gitignore` keeps JSON data files, workbooks and PDFs out unless they are the demo files.
+- Real student dashboards are served from Supabase and protected by row-level security; the publishable Supabase key in `assets/auth.js` is safe to expose.
+- Older commits may still contain a real student JSON; purge history or rotate if that matters.
 
 ## Publish on GitHub Pages
 
@@ -62,18 +72,18 @@ Each commit to `main` triggers a redeploy (about a minute).
 | Workbook sheet | On the page |
 |---|---|
 | Profile | Header, sub-line, next deadline, days out, footer date |
-| KPI | Four score cards |
+| KPI | Score cards |
 | Tracks | Service tracks with progress bars and next milestone |
 | Milestones | Key dates list |
 | Risks | Risk flags |
 | Actions | This month's actions table |
 | Plan, Blackouts | Prep schedule (Gantt) with exam windows |
 | Weekly | Last 8 weeks chart and hours-logged summary |
+| (planning workbook) Summer School | Optional **Summer shortlist** card (`--summer` flag) |
 
 ## Planning dashboard
 
-`planning.html` renders the **Planning Dashboard** workbook (for example `Abner Wu - Planning Dashboard.xlsx`: Start Here, Monthly Plan, Weekly Check-in, Summer School sheets): weekly rhythm, key dates, monthly focus with status, Summer shortlist and weekly target hours.
+`planning.html` renders the **Planning Dashboard** workbook (Start Here, Monthly Plan, Weekly Check-in, Summer School sheets): weekly rhythm, key dates, monthly focus with status, Summer shortlist and weekly target hours.
 
 - Demo data is fictional; the page never uploads anything.
 - **Load data** accepts the planning workbook (`.xlsx`) directly or a planning JSON.
-- Abner's real workbook stays local, not in this repository.
