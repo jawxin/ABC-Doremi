@@ -24,7 +24,7 @@
     sec.innerHTML = '<div class="card-head"><h2>Transcript &amp; GPA</h2>' +
       '<span class="legend-note">' + (editable ? "edit courses &amp; grades — GPA updates automatically" : "read only") + '</span></div>' +
       '<div id="transcript-gpa" class="hours-total"></div><div id="transcript-wrap"></div>' +
-      (editable ? '<div style="margin-top:8px;"><button type="button" id="transcript-add" style="font-size:11px;padding:5px 10px;border:1px solid #d0d7e3;border-radius:7px;background:#fff;color:#1f3a5f;cursor:pointer;">+ Add course</button></div>' : '');
+      (editable ? '<div style="margin-top:8px;"><button type="button" id="transcript-add" style="font-size:11px;padding:5px 10px;border:1px solid #d0d7e3;border-radius:7px;background:#fff;color:#1f3a5f;cursor:pointer;">+ Add course</button><span id="transcript-msg" class="legend-note" style="margin-left:8px;"></span></div>' : '');
     main.appendChild(sec);
 
     function gpaText() {
@@ -91,14 +91,25 @@
         });
         applyGpa();
       });
+      $("transcript-add").addEventListener("click", function () {
+        var btnEl = $("transcript-add");
+        if (btnEl.dataset.busy === "1") return;
+        btnEl.dataset.busy = "1";
+        sb.from("transcript").insert({ student_email: email.toLowerCase(), term: "", course: "", grade: "", credits: 1, level: "Regular" }).then(function (res) {
+          btnEl.dataset.busy = "";
+          if (res.error) {
+            console.error("add course failed", res.error);
+            if ($("transcript-msg")) $("transcript-msg").textContent = "Could not add: " + (res.error.message || "error");
+            return;
+          }
+          if ($("transcript-msg")) $("transcript-msg").textContent = "Course added — fill in the fields above.";
+          load();
+          setTimeout(function () { var w = $("transcript-wrap"); if (w) w.scrollTop = w.scrollHeight; }, 350);
+        });
+      });
       sec.addEventListener("click", function (ev) {
         var t = ev.target;
-        if (t.id === "transcript-add") {
-          sb.from("transcript").insert({ student_email: email.toLowerCase(), term: "", course: "", grade: "", credits: 1, level: "Regular" }).then(function (res) {
-            if (res.error) console.error("add course failed", res.error);
-            load();
-          });
-        } else if (t.classList.contains("t-del")) {
+        if (t.classList.contains("t-del")) {
           sb.from("transcript").delete().eq("id", t.dataset.id).then(function (res) {
             if (res.error) console.error("delete course failed", res.error);
             load();
