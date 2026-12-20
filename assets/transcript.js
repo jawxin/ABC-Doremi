@@ -7,7 +7,7 @@
     });
   }
   var inpStyle = "font-size:12px;padding:4px 6px;border:1px solid #d0d7e3;border-radius:6px;font-family:inherit;";
-  var LEVELS = ["Regular", "Honors", "AP", "IB", "A-Level", "AS-Level", "IGCSE"];
+  var LEVELS = ["Regular", "Honors", "AP", "IB", "A-Level", "AS-Level", "IGCSE", "OSSD", "OSSD Applied"];
 
   window.initTranscriptView = function (mode, email, data) {
     var sb = window.supabaseClient;
