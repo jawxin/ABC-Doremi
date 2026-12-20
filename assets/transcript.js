@@ -99,7 +99,9 @@
           btnEl.dataset.busy = "";
           if (res.error) {
             console.error("add course failed", res.error);
-            if ($("transcript-msg")) $("transcript-msg").textContent = "Could not add: " + (res.error.message || "error");
+            var emsg = res.error.message || "error";
+            if (/row-level security/i.test(emsg)) emsg = "Your sign-in may have expired, or you are not signed in as the advisor — sign out and sign in with the advisor account.";
+            if ($("transcript-msg")) $("transcript-msg").textContent = "Could not add: " + emsg;
             return;
           }
           if ($("transcript-msg")) $("transcript-msg").textContent = "Course added — fill in the fields above.";
