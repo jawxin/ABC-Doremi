@@ -59,6 +59,8 @@
     $("plan-wmeta").textContent = d.weeklyNote || ("Hours per week · " + vals.length + " weeks in the Weekly Check-in sheet");
 
     renderCheckin(d);
+    renderKpis(d);
+
 
     $("plan-foot").textContent = "Prepared by the case-management team";
     document.title = (d.name ? d.name + " · " : "") + "Planning Dashboard";
@@ -179,6 +181,60 @@
     };
   }
 
+  /* ---------- KPI cards (Mei Lin style): TOEFL, AMC, Service, Summer ---------- */
+  function renderKpis(d) {
+    var host = document.getElementById("plan-kpis");
+    if (!host) return;
+    var cur = String(d.current || "");
+    var cards = [];
+
+    // TOEFL
+    var m = cur.match(/TOEFL highest ([0-9.]+)/i);
+    if (m) {
+      var target = "";
+      (d.keyDates || []).forEach(function (k) { var t = (k.text || ""); var x = t.match(/TOEFL[^.]*?target ([0-9.]+)/i); if (!target && x) target = x[1]; });
+      cards.push({
+        label: "TOEFL", value: m[1], small: target ? "highest · target " + target : "highest",
+        sub: (d.toeflTest ? "Next test " + d.toeflTest : ""),
+        color: "blue",
+        pct: target ? Math.min(1, Number(m[1]) / Number(target)) : null
+      });
+    }
+
+    // AMC 10
+    m = cur.match(/AMC 10:?\s*([0-9]+)\s*points,?\s*top ([0-9]+)%/i);
+    if (m) {
+      cards.push({
+        label: "AMC 10", value: m[1], small: "top " + m[2] + "%",
+        sub: /AIME qualified/i.test(cur) ? "AIME qualified" : "AMC 10",
+        color: "purple", pct: Math.min(1, Number(m[1]) / 150)
+      });
+    }
+
+    // Service hours
+    m = cur.match(/([0-9]+)\s*hours recorded/i);
+    if (m) {
+      cards.push({
+        label: "Service", value: m[1], small: "hours recorded",
+        sub: "Blind-community service", color: "teal", pct: null
+      });
+    }
+
+    // Summer programmes
+    cards.push({
+      label: "Summer 2027", value: String((d.summer || []).length), small: "programmes shortlisted",
+      sub: "Priority deadlines " + (d.nextDeadline || "in the shortlist"), color: "green", pct: null
+    });
+
+    host.innerHTML = cards.map(function (k) {
+      var bar = k.pct === null ? "" : '<div class="bar"><div class="bar-fill ' + k.color + '" style="width:' + Math.round(k.pct * 100) + '%"></div></div>';
+      return '<div class="kpi" style="border-left-color: var(--' + k.color + ')">' +
+        '<div class="k-label">' + esc(k.label) + '</div>' +
+        '<div class="k-value">' + esc(k.value) + '<span class="k-sub">' + esc(k.small) + '</span></div>' +
+        '<div class="k-sub" style="margin-top:2px">' + esc(k.sub) + '</div>' + bar + '</div>';
+    }).join("");
+  }
+
   /* ---------- weekly check-in: editable hours, saved in this browser ---------- */
   function storeKey(d) { return "planning-actual-v1:" + (d.name || "student"); }
   function loadActuals(d) {
@@ -229,6 +285,8 @@
         if (!confirm("Clear the hours you entered in this browser?")) return;
         saveActuals(d, {});
         renderCheckin(d);
+    renderKpis(d);
+
       };
     }
   }
