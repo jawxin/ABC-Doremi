@@ -9,6 +9,7 @@
     return;
   }
   var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  window.supabaseClient = sb;
 
   function $(id) { return document.getElementById(id); }
 
@@ -104,6 +105,7 @@
         return;
       }
       window.caseBoot([row.data]);
+      if (window.initHours) window.initHours(email, row.data);
     }).catch(function (e) {
       showLogin("Could not load your dashboard: " + (e.message || e));
     });
