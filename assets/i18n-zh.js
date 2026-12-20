@@ -336,5 +336,9 @@ window.ZH = {
   "No student is linked to this parent account.": "此家长账号尚未关联学生。",
   "No dashboard found for this account.": "未找到该账号的看板。",
   "IELTS": "IELTS",
-  "A-Level grades": "A-Level 成绩"
+  "A-Level grades": "A-Level 成绩",
+  "Curriculum:": "课程体系：",
+  "Curriculum": "课程体系",
+  "OSSD": "OSSD",
+  "OSSD Applied": "OSSD 应用"
 };
