@@ -18,6 +18,8 @@
     [/^view only · (.*)$/, function (m) { return "仅查看 · " + m[1]; }],
     [/^editable by advisor · (.*) · saves automatically$/, function (m) { return "顾问可编辑 · " + m[1] + " · 自动保存"; }],
     [/^Case manager: (.+)$/, function (m) { return "负责顾问：" + m[1]; }],
+    [/^add \/ edit \/ complete \/ archive — saves automatically · (.*)$/, function (m) { return "添加 / 编辑 / 完成 / 归档 — 自动保存 · " + m[1]; }],
+    [/^editable · (.*) · saves automatically$/, function (m) { return "可编辑 · " + m[1] + " · 自动保存"; }],
     [/^Prepared by the case-management team(?: · data as of (.*))?$/, function (m) { return "案例管理团队制作" + (m[1] ? " · 数据截至 " + m[1] : ""); }],
     [/^No dashboard is linked to (.*)\. Contact your case manager\.$/, function (m) { return "尚未为 " + m[1] + " 关联看板，请联系你的顾问。"; }],
     [/^Could not load students: (.*)$/, function (m) { return "无法加载学生：" + m[1]; }],
