@@ -55,7 +55,7 @@
     var hoursByWeek = {};
     var targetsByWeek = {};
 
-    function targetFor(p) { return targetsByWeek[p.week] || M.defaultTargets(p.week, Number(p.target) || 0); }
+    function targetFor(p) { return targetsByWeek[p.week] || M.defaultTargets(p.week, Number(p.target) || 0, p.focus); }
 
     function drawHours() {
       $("advisor-hours-body").innerHTML = plan.map(function (p) {
@@ -112,7 +112,7 @@
       if (!inp.classList || !inp.classList.contains("target-input")) return;
       var wk = Number(inp.dataset.week);
       var p = plan.filter(function (x) { return x.week === wk; })[0] || { week: wk, target: 0 };
-      var row = targetsByWeek[wk] || (targetsByWeek[wk] = M.defaultTargets(wk, Number(p.target) || 0));
+      var row = targetsByWeek[wk] || (targetsByWeek[wk] = M.defaultTargets(wk, Number(p.target) || 0, p.focus));
       row.week = wk;
       var raw = inp.value.trim();
       var val = raw === "" ? 0 : Number(raw);
