@@ -58,6 +58,8 @@
     $("plan-wlabels").innerHTML = (d.weeklyLabels || []).map(function (l) { return "<span>" + esc(l) + "</span>"; }).join("");
     $("plan-wmeta").textContent = d.weeklyNote || ("Hours per week · " + vals.length + " weeks in the Weekly Check-in sheet");
 
+    renderCheckin(d);
+
     $("plan-foot").textContent = "Prepared by the case-management team";
     document.title = (d.name ? d.name + " · " : "") + "Planning Dashboard";
   }
@@ -120,9 +122,13 @@
     });
 
     var weekly = [];
+    var weeks = [];
     var weekRows = rowsOf("Weekly Check-in");
     weekRows.forEach(function (r) {
-      if (/^\d+(?:\.\d+)?$/.test(txt(r[0]))) weekly.push(num(r[3]));
+      if (/^\d+(?:\.\d+)?$/.test(txt(r[0]))) {
+        weekly.push(num(r[3]));
+        weeks.push({ week: txt(r[0]), weekOf: txt(r[1]), focus: txt(r[2]), target: num(r[3]) });
+      }
     });
 
     var summer = [];
@@ -168,9 +174,77 @@
     return {
       name: name, grade: grade, school: school, major: major, current: current,
       priorities: priorities, rhythm: rhythm, keyDates: keyDates,
-      monthly: monthly, summer: summer, weekly: weekly, weeklyLabels: labels,
+      monthly: monthly, summer: summer, weekly: weekly, weeks: weeks, weeklyLabels: labels,
       toeflTest: toeflTest, igExams: igExams, nextDeadline: minLabel
     };
+  }
+
+  /* ---------- weekly check-in: editable hours, saved in this browser ---------- */
+  function storeKey(d) { return "planning-actual-v1:" + (d.name || "student"); }
+  function loadActuals(d) {
+    try { return JSON.parse(localStorage.getItem(storeKey(d)) || "{}"); } catch (e) { return {}; }
+  }
+  function saveActuals(d, obj) {
+    try { localStorage.setItem(storeKey(d), JSON.stringify(obj)); } catch (e) {}
+  }
+  function monthShort(dt) { return ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][dt.getMonth()]; }
+  function demoWeeks(d) {
+    var start = new Date(2026, 11, 28);
+    return (d.weekly || []).map(function (t, i) {
+      var dt = new Date(start.getTime() + i * 7 * 86400000);
+      return { week: String(i + 1), weekOf: monthShort(dt) + " " + dt.getDate() + " " + dt.getFullYear(), focus: "", target: t };
+    });
+  }
+  function renderCheckin(d) {
+    var weeks = (d.weeks && d.weeks.length) ? d.weeks : demoWeeks(d);
+    var actuals = loadActuals(d);
+    var body = document.getElementById("checkin-body");
+    if (!body) return;
+    body.dataset.student = d.name || "";
+    body.innerHTML = weeks.map(function (w, i) {
+      var v = actuals[i];
+      var val = (v === undefined || v === null || v === "") ? "" : v;
+      var cls = val === "" ? "" : " filled";
+      return '<tr class="' + cls.trim() + '" data-i="' + i + '">' +
+        '<td>' + esc(w.week) + '</td><td>' + esc(w.weekOf) + '</td><td>' + esc(w.focus || "") + '</td>' +
+        '<td>' + esc(w.target) + ' h</td>' +
+        '<td><input type="number" min="0" step="0.5" value="' + esc(val) + '" data-i="' + i + '" aria-label="Hours week ' + esc(w.week) + '"> h</td>' +
+        '<td class="ci-status"></td></tr>';
+    }).join("");
+    body.querySelectorAll("input").forEach(function (inp) {
+      inp.addEventListener("input", function () {
+        var a = loadActuals(d);
+        var v = inp.value.trim();
+        if (v === "") delete a[inp.dataset.i]; else a[inp.dataset.i] = v;
+        saveActuals(d, a);
+        var tr = inp.closest("tr");
+        tr.classList.toggle("filled", v !== "");
+        updateCheckinTotal(d, weeks);
+      });
+    });
+    updateCheckinTotal(d, weeks);
+    var reset = document.getElementById("checkin-reset");
+    if (reset) {
+      reset.onclick = function () {
+        if (!confirm("Clear the hours you entered in this browser?")) return;
+        saveActuals(d, {});
+        renderCheckin(d);
+      };
+    }
+  }
+  function updateCheckinTotal(d, weeks) {
+    var actuals = loadActuals(d);
+    var sum = 0, tgt = 0, n = 0;
+    weeks.forEach(function (w, i) {
+      if (actuals[i] !== undefined && actuals[i] !== "") { sum += Number(actuals[i]) || 0; tgt += Number(w.target) || 0; n++; }
+    });
+    var el = document.getElementById("checkin-total");
+    if (el) {
+      el.textContent = n === 0
+        ? "Enter hours against any week above — saved in this browser only."
+        : "Logged " + n + " week" + (n === 1 ? "" : "s") + " · " + (Math.round(sum * 10) / 10) + " h of " + tgt + " h target (" +
+          Math.round((tgt ? sum / tgt : 0) * 100) + "%). Saved in this browser only.";
+    }
   }
 
   /* ---------- file loading ---------- */
