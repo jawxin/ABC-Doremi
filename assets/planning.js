@@ -220,9 +220,9 @@
       });
     }
 
-    // Summer programmes
+    // Summer programs
     cards.push({
-      label: "Summer 2027", value: String((d.summer || []).length), small: "programmes shortlisted",
+      label: "Summer 2027", value: String((d.summer || []).length), small: "programs shortlisted",
       sub: "Priority deadlines " + (d.nextDeadline || "in the shortlist"), color: "green", pct: null
     });
 
