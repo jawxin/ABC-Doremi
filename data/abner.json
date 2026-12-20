@@ -19,28 +19,28 @@
       "value": "4.5",
       "sub": "/ 5.5",
       "progress": 0.82,
-      "colour": "blue"
+      "color": "blue"
     },
     {
       "label": "SAT / ACT",
       "value": "—",
       "sub": "/ TBD",
       "progress": 0,
-      "colour": "purple"
+      "color": "purple"
     },
     {
       "label": "GPA (unweighted)",
       "value": "—",
       "sub": "/ 4.00",
       "progress": 0,
-      "colour": "green"
+      "color": "green"
     },
     {
       "label": "AMC 10 score",
       "value": "123",
       "sub": "/ 150",
       "progress": 0.82,
-      "colour": "amber"
+      "color": "amber"
     }
   ],
   "tracks": [
@@ -48,7 +48,7 @@
       "name": "ENGLISH",
       "detail": "4 h/wk all year · biweekly article after Jan 9",
       "progress": 0,
-      "colour": "blue",
+      "color": "blue",
       "next": "Jan 9 TOEFL",
       "latest": "TOEFL 4.5 · target 5.5"
     },
@@ -56,7 +56,7 @@
       "name": "STATISTICS",
       "detail": "4 h/wk · Jan 4–Feb 28 · Khan Academy statistics",
       "progress": 0,
-      "colour": "purple",
+      "color": "purple",
       "next": "Feb 28 core complete",
       "latest": "Starts Jan 4"
     },
@@ -64,7 +64,7 @@
       "name": "IG PREPARATION",
       "detail": "2 h early Feb; 6 h; 8 h May · exams May 2027",
       "progress": 0,
-      "colour": "amber",
+      "color": "amber",
       "next": "May 2027 IG exams",
       "latest": "Starts early Feb"
     },
@@ -72,7 +72,7 @@
       "name": "BLIND-COMMUNITY SERVICE",
       "detail": "2 h every other weekend from Jan 2 · reflection after each",
       "progress": 0,
-      "colour": "teal",
+      "color": "teal",
       "next": "Apr 3 three-month review",
       "latest": "20 h recorded"
     },
@@ -80,15 +80,15 @@
       "name": "AIME · SAT/ACT",
       "detail": "AIME before Jan 10 · SAT/ACT diag Jun, 4 h/wk",
       "progress": 0,
-      "colour": "red",
+      "color": "red",
       "next": "Jan 10 AIME decision",
       "latest": "AMC 10 123 · AIME qualified"
     },
     {
-      "name": "MODELLING / ECONOMICS",
+      "name": "MODELING / ECONOMICS",
       "detail": "2 h/wk from Jun · HiMCM Nov 2027 or IMMC",
       "progress": 0,
-      "colour": "green",
+      "color": "green",
       "next": "Jun start",
       "latest": "Starts June"
     }
@@ -97,57 +97,57 @@
     {
       "date": "Jan 2",
       "label": "First blind-community service session; every other weekend",
-      "colour": "teal"
+      "color": "teal"
     },
     {
       "date": "Jan 4",
       "label": "Khan Academy AP/College Statistics starts, 4 h/week",
-      "colour": "purple"
+      "color": "purple"
     },
     {
       "date": "Jan 4",
       "label": "Request teacher recommendation; prepare transcript and TOEFL report",
-      "colour": "blue"
+      "color": "blue"
     },
     {
       "date": "Jan 9",
       "label": "TOEFL: target 5.5; book the next date if below",
-      "colour": "blue"
+      "color": "blue"
     },
     {
       "date": "Jan 10",
       "label": "AIME diagnostic (two timed papers) and decision",
-      "colour": "amber"
+      "color": "amber"
     },
     {
       "date": "Jan 31",
       "label": "IG timetable confirmed; Duke of Edinburgh checked",
-      "colour": "amber"
+      "color": "amber"
     },
     {
       "date": "Feb 28",
       "label": "Khan Academy core 8 weeks complete; IG revision begins",
-      "colour": "green"
+      "color": "green"
     },
     {
       "date": "May 2027",
       "label": "IG examinations",
-      "colour": "amber"
+      "color": "amber"
     },
     {
       "date": "Jun 2027",
       "label": "SAT/ACT diagnostic; choose SAT or ACT; register",
-      "colour": "purple"
+      "color": "purple"
     },
     {
       "date": "Jul 2027",
       "label": "Summer school 2027 shortlist (Summer School tab)",
-      "colour": "teal"
+      "color": "teal"
     },
     {
       "date": "Sep–Nov 2027",
       "label": "SAT or ACT; HiMCM in November if registered",
-      "colour": "blue"
+      "color": "blue"
     }
   ],
   "risks": [
@@ -209,7 +209,7 @@
       "end": "Jun",
       "hours": 4.0,
       "focus": "4 h/wk; biweekly article after Jan 9",
-      "colour": "blue"
+      "color": "blue"
     },
     {
       "track": "STATISTICS",
@@ -217,7 +217,7 @@
       "end": "Feb",
       "hours": 4.0,
       "focus": "Khan Academy AP/College Statistics",
-      "colour": "purple"
+      "color": "purple"
     },
     {
       "track": "IG PREPARATION",
@@ -225,7 +225,7 @@
       "end": "May",
       "hours": 8.0,
       "focus": "2 h early Feb; 6 h; 8 h May",
-      "colour": "amber"
+      "color": "amber"
     },
     {
       "track": "BLIND-COMMUNITY SERVICE",
@@ -233,7 +233,7 @@
       "end": "Jun",
       "hours": 1.0,
       "focus": "Every other weekend; reflection",
-      "colour": "teal"
+      "color": "teal"
     },
     {
       "track": "AIME · SAT/ACT",
@@ -241,15 +241,15 @@
       "end": "Jun",
       "hours": 4.0,
       "focus": "AIME Jan 10; SAT/ACT Jun",
-      "colour": "red"
+      "color": "red"
     },
     {
-      "track": "MODELLING / ECONOMICS",
+      "track": "MODELING / ECONOMICS",
       "start": "Jun",
       "end": "Jun",
       "hours": 2.0,
       "focus": "From June; HiMCM Nov / IMMC",
-      "colour": "green"
+      "color": "green"
     }
   ],
   "blackouts": [
