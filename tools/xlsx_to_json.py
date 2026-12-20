@@ -81,19 +81,19 @@ def main():
             "hours_target": num(p.get("Weekly hours target", "")) or 12,
         },
         "kpis": [
-            {"label": r[1], "value": r[2], "sub": r[3], "progress": num(r[4]) or 0, "colour": r[5] or "blue"}
+            {"label": r[1], "value": r[2], "sub": r[3], "progress": num(r[4]) or 0, "color": r[5] or "blue"}
             for r in table(wb, "KPI", 6)
         ],
         "tracks": [
-            {"name": r[1], "detail": r[2], "progress": num(r[3]) or 0, "colour": r[4] or "blue",
+            {"name": r[1], "detail": r[2], "progress": num(r[3]) or 0, "color": r[4] or "blue",
              "next": r[5], "latest": r[6]}
             for r in table(wb, "Tracks", 7)
         ],
-        "milestones": [{"date": r[1], "label": r[2], "colour": r[3] or "amber"} for r in table(wb, "Milestones", 4)],
+        "milestones": [{"date": r[1], "label": r[2], "color": r[3] or "amber"} for r in table(wb, "Milestones", 4)],
         "risks": [{"flag": r[1], "level": r[2]} for r in table(wb, "Risks", 3)],
         "actions": [{"action": r[1], "owner": r[2], "due": r[3], "status": r[4]} for r in table(wb, "Actions", 5)],
         "plan": [{"track": r[1], "start": r[2], "end": r[3], "hours": num(r[4]) or 0,
-                  "focus": r[5], "colour": r[6] or "blue"} for r in table(wb, "Plan", 7)],
+                  "focus": r[5], "color": r[6] or "blue"} for r in table(wb, "Plan", 7)],
         "blackouts": [{"label": r[1], "month": r[2]} for r in table(wb, "Blackouts", 3)],
         "weekly": [{"week": r[0], "week_of": r[1], "hours": num(r[2]), "target": num(r[3]),
                     "note": r[4], "verified": r[6]} for r in table(wb, "Weekly", 8)],
