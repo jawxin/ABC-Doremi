@@ -18,6 +18,7 @@
     [/^view only · (.*)$/, function (m) { return "仅查看 · " + m[1]; }],
     [/^editable by advisor · (.*) · saves automatically$/, function (m) { return "顾问可编辑 · " + m[1] + " · 自动保存"; }],
     [/^Case manager: (.+)$/, function (m) { return "负责顾问：" + m[1]; }],
+    [/^Curriculum: (.*)$/, function (m) { return "课程体系：" + m[1]; }],
     [/^GPA ([\d.]+) \(unweighted\) · ([\d.]+) \(weighted\) · ([\d.]+) credits$/, function (m) { return "GPA " + m[1] + "（不加权）· " + m[2] + "（加权）· " + m[3] + " 学分"; }],
     [/^add \/ edit \/ complete \/ archive — saves automatically · (.*)$/, function (m) { return "添加 / 编辑 / 完成 / 归档 — 自动保存 · " + m[1]; }],
     [/^editable · (.*) · saves automatically$/, function (m) { return "可编辑 · " + m[1] + " · 自动保存"; }],
