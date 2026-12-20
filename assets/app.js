@@ -243,10 +243,44 @@
     });
   }
 
-  if (window.DASHBOARD_DATA) {
-    boot(window.DASHBOARD_DATA);
-  } else {
-    $("student-name").textContent = "No data";
-    $("student-subline").textContent = "Run tools/xlsx_to_json.py or click Load data.";
+  /* Live mode: read data/students.json (a manifest of JSON files in data/).
+     Adding or editing a file in the repository updates the dashboard on the
+     next page load, because GitHub Pages redeploys on every commit. */
+  function loadFromRepo() {
+    return fetch("data/students.json", { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error("no manifest");
+      return r.json();
+    }).then(function (m) {
+      var files = Array.isArray(m) ? m : (m && m.students) || [];
+      files = files.map(function (f) { return typeof f === "string" ? f : f.file; }).filter(Boolean);
+      if (!files.length) throw new Error("empty manifest");
+      return Promise.all(files.map(function (f) {
+        return fetch("data/" + f, { cache: "no-store" })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .catch(function () { return null; });
+      })).then(function (arr) {
+        var good = arr.filter(function (x) { return x; });
+        if (!good.length) throw new Error("no data");
+        return good;
+      });
+    });
   }
+
+  function noData() {
+    $("student-name").textContent = "No data";
+    $("student-subline").textContent = "Add a JSON to data/students.json or click Load data.";
+  }
+
+  (function start() {
+    if (location.protocol === "http:" || location.protocol === "https:") {
+      loadFromRepo().then(function (list) { boot(list); }).catch(function () {
+        if (window.DASHBOARD_DATA) boot(window.DASHBOARD_DATA);
+        else noData();
+      });
+    } else if (window.DASHBOARD_DATA) {
+      boot(window.DASHBOARD_DATA);
+    } else {
+      noData();
+    }
+  })();
 })();
