@@ -47,7 +47,7 @@
     {
       "name": "ENGLISH",
       "detail": "4 h/wk all year · biweekly article after Jan 9",
-      "progress": 0.5,
+      "progress": 0,
       "colour": "blue",
       "next": "Jan 9 TOEFL",
       "latest": "TOEFL 4.5 · target 5.5"
@@ -55,7 +55,7 @@
     {
       "name": "STATISTICS",
       "detail": "4 h/wk · Jan 4–Feb 28 · Khan Academy statistics",
-      "progress": 0.5,
+      "progress": 0,
       "colour": "purple",
       "next": "Feb 28 core complete",
       "latest": "Starts Jan 4"
@@ -63,7 +63,7 @@
     {
       "name": "IG PREPARATION",
       "detail": "2 h early Feb; 6 h; 8 h May · exams May 2027",
-      "progress": 1.0,
+      "progress": 0,
       "colour": "amber",
       "next": "May 2027 IG exams",
       "latest": "Starts early Feb"
@@ -71,7 +71,7 @@
     {
       "name": "BLIND-COMMUNITY SERVICE",
       "detail": "2 h every other weekend from Jan 2 · reflection after each",
-      "progress": 0.25,
+      "progress": 0,
       "colour": "teal",
       "next": "Apr 3 three-month review",
       "latest": "20 h recorded"
@@ -79,7 +79,7 @@
     {
       "name": "AIME · SAT/ACT",
       "detail": "AIME before Jan 10 · SAT/ACT diag Jun, 4 h/wk",
-      "progress": 0.5,
+      "progress": 0,
       "colour": "red",
       "next": "Jan 10 AIME decision",
       "latest": "AMC 10 123 · AIME qualified"
@@ -87,7 +87,7 @@
     {
       "name": "MODELLING / ECONOMICS",
       "detail": "2 h/wk from Jun · HiMCM Nov 2027 or IMMC",
-      "progress": 0.25,
+      "progress": 0,
       "colour": "green",
       "next": "Jun start",
       "latest": "Starts June"
