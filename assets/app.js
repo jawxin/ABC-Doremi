@@ -226,20 +226,118 @@
     render(list[0]);
   }
 
+  /* ---------- workbook (.xlsx) support ----------
+     Converts a Student Case Dashboard backbone workbook into the same object
+     shape as tools/xlsx_to_json.py, fully in the browser. */
+  function workbookToData(wb) {
+    function rowsOf(name) {
+      var key = null;
+      for (var i = 0; i < wb.SheetNames.length; i++) {
+        if (String(wb.SheetNames[i]).trim().toLowerCase() === name.toLowerCase()) { key = wb.SheetNames[i]; break; }
+      }
+      if (!key) return [];
+      return XLSX.utils.sheet_to_json(wb.Sheets[key], { header: 1, raw: false, defval: "" });
+    }
+    function s(v) { return v == null ? "" : String(v).trim(); }
+    function n(v) { var x = parseFloat(s(v)); return isNaN(x) ? 0 : x; }
+    function table(name, ncols) {
+      var rows = rowsOf(name).slice(1);
+      var out = [];
+      rows.forEach(function (r) {
+        if (!s(r[0])) return;
+        var row = [];
+        for (var c = 0; c < ncols; c++) row.push(s(r[c]));
+        out.push(row);
+      });
+      return out;
+    }
+
+    // Profile: "Field | Value", header row 4, values from row 5
+    var prof = {};
+    rowsOf("Profile").forEach(function (r, i) {
+      if (i < 4) return;
+      var k = s(r[0]);
+      if (k) prof[k] = s(r[1]);
+    });
+
+    return {
+      profile: {
+        name: prof["Student name"] || "",
+        manager: prof["Case manager"] || "",
+        grade: prof["Grade"] || "",
+        season: prof["Season"] || "",
+        degree: prof["Degree"] || "",
+        report_date: prof["Report date"] || "",
+        next_deadline: prof["Next deadline"] || "",
+        days_out: prof["Days out"] || "",
+        hours_target: n(prof["Weekly hours target"]) || 12
+      },
+      kpis: table("KPI", 6).map(function (r) {
+        return { label: r[1], value: r[2], sub: r[3], progress: n(r[4]), colour: r[5] || "blue" };
+      }),
+      tracks: table("Tracks", 7).map(function (r) {
+        return { name: r[1], detail: r[2], progress: n(r[3]), colour: r[4] || "blue", next: r[5], latest: r[6] };
+      }),
+      milestones: table("Milestones", 4).map(function (r) {
+        return { date: r[1], label: r[2], colour: r[3] || "amber" };
+      }),
+      risks: table("Risks", 3).map(function (r) {
+        return { flag: r[1], level: r[2] };
+      }),
+      actions: table("Actions", 5).map(function (r) {
+        return { action: r[1], owner: r[2], due: r[3], status: r[4] };
+      }),
+      plan: table("Plan", 7).map(function (r) {
+        return { track: r[1], start: r[2], end: r[3], hours: n(r[4]), focus: r[5], colour: r[6] || "blue" };
+      }),
+      blackouts: table("Blackouts", 3).map(function (r) {
+        return { label: r[1], month: r[2] };
+      }),
+      weekly: table("Weekly", 8).map(function (r) {
+        var h = s(r[2]) === "" ? null : n(r[2]);
+        var t = s(r[3]) === "" ? null : n(r[3]);
+        return { week: r[0], week_of: r[1], hours: h, target: t, note: r[4], verified: r[6] };
+      })
+    };
+  }
+
   var fileInput = $("file-input");
   if (fileInput) {
     fileInput.addEventListener("change", function () {
       var f = fileInput.files && fileInput.files[0];
       if (!f) return;
-      var fr = new FileReader();
-      fr.onload = function () {
+      var name = (f.name || "").toLowerCase();
+      if (name.endsWith(".xlsx") || name.endsWith(".xls")) {
+        if (typeof XLSX === "undefined") {
+          alert("The Excel reader did not load. Use the JSON export (tool/xlsx_to_json.py) instead.");
+          return;
+        }
+        var fr = new FileReader();
+        fr.onload = function () {
+          try {
+            var wb = XLSX.read(new Uint8Array(fr.result), { type: "array" });
+            var data = workbookToData(wb);
+            if (!data.profile.name) {
+              alert("This workbook does not look like a Student Case Dashboard backbone (no Profile sheet or Student name).");
+              return;
+            }
+            boot(data);
+          } catch (e) {
+            alert("Could not read the workbook: " + e.message);
+          }
+        };
+        fr.readAsArrayBuffer(f);
+        return;
+      }
+      var fr2 = new FileReader();
+      fr2.onload = function () {
         try {
-          boot(JSON.parse(String(fr.result)));
+          boot(JSON.parse(String(fr2.result)));
         } catch (e) {
-          alert("That file is not valid JSON. Export it with tools/xlsx_to_json.py.");
+          alert("That file is not valid JSON. Use a .json export or an .xlsx backbone workbook.");
         }
       };
-      fr.readAsText(f);
+      fr2.readAsText(f);
     });
   }
 
