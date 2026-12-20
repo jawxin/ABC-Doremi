@@ -17,28 +17,28 @@ window.DASHBOARD_DATA = {
       "value": "98",
       "sub": "/ 110",
       "progress": 0.7,
-      "colour": "blue"
+      "color": "blue"
     },
     {
       "label": "SAT",
       "value": "1420",
       "sub": "/ 1520",
       "progress": 0.78,
-      "colour": "purple"
+      "color": "purple"
     },
     {
       "label": "GPA (unweighted)",
       "value": "3.86",
       "sub": "/ 4.00",
       "progress": 0.965,
-      "colour": "green"
+      "color": "green"
     },
     {
       "label": "AMC 12 score",
       "value": "105",
       "sub": "/ 150",
       "progress": 0.62,
-      "colour": "amber"
+      "color": "amber"
     }
   ],
   "tracks": [
@@ -46,7 +46,7 @@ window.DASHBOARD_DATA = {
       "name": "TOEFL",
       "detail": "98 → 110",
       "progress": 0.7,
-      "colour": "blue",
+      "color": "blue",
       "next": "Mar 2027 test",
       "latest": "Section drills 9/12 · mock 4/6"
     },
@@ -54,7 +54,7 @@ window.DASHBOARD_DATA = {
       "name": "SAT",
       "detail": "1420 → 1520",
       "progress": 0.78,
-      "colour": "purple",
+      "color": "purple",
       "next": "May 2027 test",
       "latest": "Math module 10/10 · reading 7/10"
     },
@@ -62,7 +62,7 @@ window.DASHBOARD_DATA = {
       "name": "COMPETITIONS",
       "detail": "AMC 12 · Physics Bowl · USACO",
       "progress": 0.65,
-      "colour": "amber",
+      "color": "amber",
       "next": "Physics Bowl Feb 2027",
       "latest": "AMC 12 105 — completed"
     },
@@ -70,7 +70,7 @@ window.DASHBOARD_DATA = {
       "name": "RESEARCH",
       "detail": "Independent paper · mentor-led",
       "progress": 0.6,
-      "colour": "green",
+      "color": "green",
       "next": "Draft Mar 2027",
       "latest": "Lit review 70% · draft 10%"
     },
@@ -78,7 +78,7 @@ window.DASHBOARD_DATA = {
       "name": "COMMUNITY SERVICE",
       "detail": "140 hrs logged · 200 hr target",
       "progress": 0.7,
-      "colour": "teal",
+      "color": "teal",
       "next": "Log Feb 2027",
       "latest": "Hospital 60 · tutoring 55 · food bank 25"
     },
@@ -86,7 +86,7 @@ window.DASHBOARD_DATA = {
       "name": "BACKGROUND",
       "detail": "Summer program",
       "progress": 0.55,
-      "colour": "red",
+      "color": "red",
       "next": "Apps Feb 15",
       "latest": "Shortlist 5/6 · essays 2/3"
     }
@@ -95,32 +95,32 @@ window.DASHBOARD_DATA = {
     {
       "date": "Jan 15",
       "label": "Summer program apps close",
-      "colour": "amber"
+      "color": "amber"
     },
     {
       "date": "Feb 15",
       "label": "Outline to research mentor",
-      "colour": "green"
+      "color": "green"
     },
     {
       "date": "Mar 08",
       "label": "TOEFL test date",
-      "colour": "blue"
+      "color": "blue"
     },
     {
       "date": "Apr 20",
       "label": "Research draft due",
-      "colour": "green"
+      "color": "green"
     },
     {
       "date": "May 02",
       "label": "SAT test date",
-      "colour": "purple"
+      "color": "purple"
     },
     {
       "date": "Jun 01",
       "label": "Service hours target 200",
-      "colour": "teal"
+      "color": "teal"
     }
   ],
   "risks": [
@@ -170,7 +170,7 @@ window.DASHBOARD_DATA = {
       "end": "Mar",
       "hours": 3.0,
       "focus": "Section drills, then full mocks",
-      "colour": "blue"
+      "color": "blue"
     },
     {
       "track": "SAT",
@@ -178,7 +178,7 @@ window.DASHBOARD_DATA = {
       "end": "May",
       "hours": 2.0,
       "focus": "Math module then reading",
-      "colour": "purple"
+      "color": "purple"
     },
     {
       "track": "COMPETITIONS",
@@ -186,7 +186,7 @@ window.DASHBOARD_DATA = {
       "end": "Feb",
       "hours": 1.5,
       "focus": "Physics Bowl, no retake",
-      "colour": "amber"
+      "color": "amber"
     },
     {
       "track": "RESEARCH",
@@ -194,7 +194,7 @@ window.DASHBOARD_DATA = {
       "end": "Apr",
       "hours": 2.0,
       "focus": "Lit review, then draft",
-      "colour": "green"
+      "color": "green"
     },
     {
       "track": "COMMUNITY SERVICE",
@@ -202,7 +202,7 @@ window.DASHBOARD_DATA = {
       "end": "Jun",
       "hours": 1.5,
       "focus": "Steady hours, no cramming",
-      "colour": "teal"
+      "color": "teal"
     },
     {
       "track": "BACKGROUND",
@@ -210,7 +210,7 @@ window.DASHBOARD_DATA = {
       "end": "Feb",
       "hours": 2.0,
       "focus": "Summer program applications",
-      "colour": "red"
+      "color": "red"
     }
   ],
   "blackouts": [
