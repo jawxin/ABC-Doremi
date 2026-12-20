@@ -8,7 +8,10 @@ Pure HTML/CSS/JavaScript — no build step, no server. It ships with demo data a
 
 | File | Purpose |
 |---|---|
-| `index.html` | Page shell |
+| `index.html` | Case dashboard page |
+| `planning.html` | Planning dashboard page |
+| `assets/planning.js` | Renders the planning page; handles **Load data** |
+| `data/planning-example.js` | Demo planning data (fictional student) |
 | `assets/styles.css` | Layout and colours |
 | `assets/app.js` | Renders the dashboard; handles **Load data** |
 | `data/example.json` | Demo student (Mei Lin, fictional) |
@@ -66,3 +69,11 @@ Each commit to `main` triggers a redeploy (about a minute).
 | Actions | This month's actions table |
 | Plan, Blackouts | Prep schedule (Gantt) with exam windows |
 | Weekly | Last 8 weeks chart and hours-logged summary |
+
+## Planning dashboard
+
+`planning.html` renders the **Planning Dashboard** workbook (for example `Abner Wu - Planning Dashboard.xlsx`: Start Here, Monthly Plan, Weekly Check-in, Summer School sheets): weekly rhythm, key dates, monthly focus with status, Summer shortlist and weekly target hours.
+
+- Demo data is fictional; the page never uploads anything.
+- **Load data** accepts the planning workbook (`.xlsx`) directly or a planning JSON.
+- Abner's real workbook stays local, not in this repository.
