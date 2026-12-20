@@ -1,0 +1,331 @@
+{
+  "profile": {
+    "name": "Abner Wu",
+    "name_zh": "武博轩",
+    "school": "RDFZ Chaoyang Branch Experimental School",
+    "major": "Economics / Quantitative Economics",
+    "manager": "Jaw",
+    "grade": "Grade 10",
+    "season": "Fall 2029",
+    "degree": "US undergraduate",
+    "report_date": "Dec 20, 2026",
+    "next_deadline": "Jan 15",
+    "days_out": "26",
+    "hours_target": 10.0
+  },
+  "kpis": [
+    {
+      "label": "TOEFL",
+      "value": "4.5",
+      "sub": "/ 5.5",
+      "progress": 0.82,
+      "colour": "blue"
+    },
+    {
+      "label": "SAT / ACT",
+      "value": "—",
+      "sub": "/ TBD",
+      "progress": 0,
+      "colour": "purple"
+    },
+    {
+      "label": "GPA (unweighted)",
+      "value": "—",
+      "sub": "/ 4.00",
+      "progress": 0,
+      "colour": "green"
+    },
+    {
+      "label": "AMC 10 score",
+      "value": "123",
+      "sub": "/ 150",
+      "progress": 0.82,
+      "colour": "amber"
+    }
+  ],
+  "tracks": [
+    {
+      "name": "ENGLISH",
+      "detail": "4 h/wk all year · biweekly article after Jan 9",
+      "progress": 0.5,
+      "colour": "blue",
+      "next": "Jan 9 TOEFL",
+      "latest": "TOEFL 4.5 · target 5.5"
+    },
+    {
+      "name": "STATISTICS",
+      "detail": "4 h/wk · Jan 4–Feb 28 · Khan Academy statistics",
+      "progress": 0.5,
+      "colour": "purple",
+      "next": "Feb 28 core complete",
+      "latest": "Starts Jan 4"
+    },
+    {
+      "name": "IG PREPARATION",
+      "detail": "2 h early Feb; 6 h; 8 h May · exams May 2027",
+      "progress": 1.0,
+      "colour": "amber",
+      "next": "May 2027 IG exams",
+      "latest": "Starts early Feb"
+    },
+    {
+      "name": "BLIND-COMMUNITY SERVICE",
+      "detail": "2 h every other weekend from Jan 2 · reflection after each",
+      "progress": 0.25,
+      "colour": "teal",
+      "next": "Apr 3 three-month review",
+      "latest": "20 h recorded"
+    },
+    {
+      "name": "AIME · SAT/ACT",
+      "detail": "AIME before Jan 10 · SAT/ACT diag Jun, 4 h/wk",
+      "progress": 0.5,
+      "colour": "red",
+      "next": "Jan 10 AIME decision",
+      "latest": "AMC 10 123 · AIME qualified"
+    },
+    {
+      "name": "MODELLING / ECONOMICS",
+      "detail": "2 h/wk from Jun · HiMCM Nov 2027 or IMMC",
+      "progress": 0.25,
+      "colour": "green",
+      "next": "Jun start",
+      "latest": "Starts June"
+    }
+  ],
+  "milestones": [
+    {
+      "date": "Jan 2",
+      "label": "First blind-community service session; every other weekend",
+      "colour": "teal"
+    },
+    {
+      "date": "Jan 4",
+      "label": "Khan Academy AP/College Statistics starts, 4 h/week",
+      "colour": "purple"
+    },
+    {
+      "date": "Jan 4",
+      "label": "Request teacher recommendation; prepare transcript and TOEFL report",
+      "colour": "blue"
+    },
+    {
+      "date": "Jan 9",
+      "label": "TOEFL: target 5.5; book the next date if below",
+      "colour": "blue"
+    },
+    {
+      "date": "Jan 10",
+      "label": "AIME diagnostic (two timed papers) and decision",
+      "colour": "amber"
+    },
+    {
+      "date": "Jan 31",
+      "label": "IG timetable confirmed; Duke of Edinburgh checked",
+      "colour": "amber"
+    },
+    {
+      "date": "Feb 28",
+      "label": "Khan Academy core 8 weeks complete; IG revision begins",
+      "colour": "green"
+    },
+    {
+      "date": "May 2027",
+      "label": "IG examinations",
+      "colour": "amber"
+    },
+    {
+      "date": "Jun 2027",
+      "label": "SAT/ACT diagnostic; choose SAT or ACT; register",
+      "colour": "purple"
+    },
+    {
+      "date": "Jul 2027",
+      "label": "Summer school 2027 shortlist (Summer School tab)",
+      "colour": "teal"
+    },
+    {
+      "date": "Sep–Nov 2027",
+      "label": "SAT or ACT; HiMCM in November if registered",
+      "colour": "blue"
+    }
+  ],
+  "risks": [
+    {
+      "flag": "TOEFL 4.5 → 5.5 by Jan 9 — retake if below",
+      "level": "Medium"
+    },
+    {
+      "flag": "AIME decision Jan 10 — <7 drop, 7–9 optional, 10+ continue",
+      "level": "Medium"
+    },
+    {
+      "flag": "Summer early-bird deadlines Jan 15–27 — visa lead time",
+      "level": "Medium"
+    }
+  ],
+  "actions": [
+    {
+      "action": "Finish final exams",
+      "owner": "Student",
+      "due": "Dec 30",
+      "status": "In progress"
+    },
+    {
+      "action": "TOEFL: target 5.5; book the next date if below",
+      "owner": "Student",
+      "due": "Jan 9",
+      "status": "Not started"
+    },
+    {
+      "action": "AIME: two timed papers; decision by Jan 12",
+      "owner": "Student",
+      "due": "Jan 10",
+      "status": "Not started"
+    },
+    {
+      "action": "Statistics: Khan Academy 4 h/week from Jan 4",
+      "owner": "Student",
+      "due": "Jan 4",
+      "status": "Not started"
+    },
+    {
+      "action": "Summer: shortlist Jan 2; recommendation Jan 4; apply",
+      "owner": "Advisor",
+      "due": "Jan 2",
+      "status": "Not started"
+    },
+    {
+      "action": "Confirm IG timetable; check Duke of Edinburgh",
+      "owner": "Advisor",
+      "due": "Jan 31",
+      "status": "Not started"
+    }
+  ],
+  "plan": [
+    {
+      "track": "ENGLISH",
+      "start": "Dec",
+      "end": "Jun",
+      "hours": 4.0,
+      "focus": "4 h/wk; biweekly article after Jan 9",
+      "colour": "blue"
+    },
+    {
+      "track": "STATISTICS",
+      "start": "Jan",
+      "end": "Feb",
+      "hours": 4.0,
+      "focus": "Khan Academy AP/College Statistics",
+      "colour": "purple"
+    },
+    {
+      "track": "IG PREPARATION",
+      "start": "Feb",
+      "end": "May",
+      "hours": 8.0,
+      "focus": "2 h early Feb; 6 h; 8 h May",
+      "colour": "amber"
+    },
+    {
+      "track": "BLIND-COMMUNITY SERVICE",
+      "start": "Jan",
+      "end": "Jun",
+      "hours": 1.0,
+      "focus": "Every other weekend; reflection",
+      "colour": "teal"
+    },
+    {
+      "track": "AIME · SAT/ACT",
+      "start": "Jan",
+      "end": "Jun",
+      "hours": 4.0,
+      "focus": "AIME Jan 10; SAT/ACT Jun",
+      "colour": "red"
+    },
+    {
+      "track": "MODELLING / ECONOMICS",
+      "start": "Jun",
+      "end": "Jun",
+      "hours": 2.0,
+      "focus": "From June; HiMCM Nov / IMMC",
+      "colour": "green"
+    }
+  ],
+  "blackouts": [
+    {
+      "label": "Finals",
+      "month": "Dec"
+    },
+    {
+      "label": "IG exams",
+      "month": "May"
+    }
+  ],
+  "weekly": [
+    {
+      "week": "1",
+      "week_of": "Dec 28",
+      "hours": null,
+      "target": 2.0,
+      "note": "Finals break / first service session",
+      "verified": "N"
+    },
+    {
+      "week": "2",
+      "week_of": "Jan 4",
+      "hours": null,
+      "target": 8.0,
+      "note": "TOEFL + Statistics + service",
+      "verified": "N"
+    },
+    {
+      "week": "3",
+      "week_of": "Jan 11",
+      "hours": null,
+      "target": 10.0,
+      "note": "TOEFL + Statistics + service",
+      "verified": "N"
+    },
+    {
+      "week": "4",
+      "week_of": "Jan 18",
+      "hours": null,
+      "target": 8.0,
+      "note": "TOEFL + Statistics + service",
+      "verified": "N"
+    },
+    {
+      "week": "5",
+      "week_of": "Jan 25",
+      "hours": null,
+      "target": 10.0,
+      "note": "TOEFL + Statistics + service",
+      "verified": "N"
+    },
+    {
+      "week": "6",
+      "week_of": "Feb 1",
+      "hours": null,
+      "target": 10.0,
+      "note": "Statistics + IG prep",
+      "verified": "N"
+    },
+    {
+      "week": "7",
+      "week_of": "Feb 8",
+      "hours": null,
+      "target": 12.0,
+      "note": "Statistics + IG prep",
+      "verified": "N"
+    },
+    {
+      "week": "8",
+      "week_of": "Feb 15",
+      "hours": null,
+      "target": 14.0,
+      "note": "Statistics + IG prep",
+      "verified": "N"
+    }
+  ]
+}
