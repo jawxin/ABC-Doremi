@@ -115,16 +115,33 @@
       hoursMin: Number(r.hoursMin) || 85,
       activityMin: Number(r.activityMin) || 60,
       heavyMultiple: Number(r.heavyMultiple) || 1.25,
+      shortfallMultiple: Number(r.shortfallMultiple) || 1.2,
+      deadlineDays: Number(r.deadlineDays) || 21,
+      actionDays: Number(r.actionDays) || 14,
+      reflectionMissing: Number(r.reflectionMissing) || 2,
+      gpaDrop: (r.gpaDrop != null && r.gpaDrop !== "") ? Number(r.gpaDrop) : 0.10,
       lookaheadDays: Number(r.lookaheadDays) || 21,
       milestoneMax: Number(r.milestoneMax) || 2
     };
   }
 
+  function shortText(s, n) {
+    s = String(s == null ? "" : s).trim();
+    return s.length > n ? s.slice(0, n - 1) + "…" : s;
+  }
+
+  /* Auto risk rules. All thresholds can be overridden in data.riskRules (admin: Risk rules card). */
   function buildAutoRisks(data) {
     var out = [];
     var rl = riskSettings(data);
     var weekLog = data.weekLog || [];
     if (!weekLog.length) return null;
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    function dayDiff(str) {
+      var d = parseMilestoneDate(str, today);
+      if (!d) return null;
+      return Math.round((d.getTime() - today.getTime()) / 86400000);
+    }
     var refWeek = 0;
     weekLog.forEach(function (w) { if (w.logged > 0) refWeek = w.week; });
 
@@ -165,9 +182,33 @@
           });
         }
       });
+      /* R3 — projected shortfall: needed weekly rate to catch up vs the remaining plan's own rate */
+      (data.ganttActs || []).forEach(function (a) {
+        if (a.status !== "active") return;
+        var ptd = 0, ltd = 0, prem = 0, wl = 0;
+        for (var w = 1; w <= 53; w++) {
+          var tt = Number(a.targets && a.targets[w - 1]) || 0;
+          var lv = a.logged ? a.logged[w - 1] : null;
+          if (w <= refWeek) { ptd += tt; if (lv) ltd += Number(lv) || 0; }
+          else if (tt > 0) { prem += tt; wl += 1; }
+        }
+        var shortfall = ptd - ltd;
+        if (shortfall <= 0 || wl <= 0) return;
+        var base = prem / wl;
+        if (base <= 0) return;
+        var need = (prem + shortfall) / wl;
+        if (need > base * rl.shortfallMultiple) {
+          out.push({
+            level: (need / base) > 1.5 ? "high" : "medium",
+            title: a.name + " — projected to fall short",
+            detail: "Behind by " + riskNum(shortfall) + " h. Catching up needs " + riskNum(need) + " h/wk over the " + wl + " weeks left (plan " + riskNum(base) + " h/wk).",
+            formula: "(planned remaining + shortfall) ÷ weeks left = (" + riskNum(prem) + " + " + riskNum(shortfall) + ") ÷ " + wl + " = " + riskNum(need) + " > " + riskNum(base) + " × " + rl.shortfallMultiple
+          });
+        }
+      });
     }
 
-    /* R3 — heavy week: a week target above the median by the multiple */
+    /* R4 — heavy week: a week target above the median by the multiple */
     var tv = weekLog.filter(function (w) { return w.target > 0; }).map(function (w) { return w.target; }).sort(function (a, b) { return a - b; });
     if (tv.length) {
       var med = tv.length % 2 ? tv[(tv.length - 1) / 2] : (tv[tv.length / 2 - 1] + tv[tv.length / 2]) / 2;
@@ -183,19 +224,17 @@
       }
     }
 
-    /* R4 — milestones inside the look-ahead window (nearest few) */
-    var now = new Date(); now.setHours(0, 0, 0, 0);
+    /* R5 — milestones inside the look-ahead window (nearest few) */
     var soon = [];
     (data.milestones || []).forEach(function (m) {
-      var d = parseMilestoneDate(m.date, now);
+      var d = parseMilestoneDate(m.date, today);
       if (!d) return;
-      var days = Math.round((d.getTime() - now.getTime()) / 86400000);
+      var days = Math.round((d.getTime() - today.getTime()) / 86400000);
       if (days >= 0 && days <= rl.lookaheadDays) soon.push({ m: m, d: d, days: days });
     });
     soon.sort(function (a, b) { return a.d - b.d; });
     soon.slice(0, rl.milestoneMax).forEach(function (x) {
-      var lab = String(x.m.label || "").trim();
-      if (lab.length > 74) lab = lab.slice(0, 72) + "…";
+      var lab = shortText(x.m.label || "", 74);
       out.push({
         level: x.days <= 7 ? "medium" : "info",
         title: "Coming up — " + (x.m.date || "") + (x.days === 0 ? " (today)" : " (in " + x.days + " day" + (x.days === 1 ? "" : "s") + ")"),
@@ -203,6 +242,99 @@
         formula: "days until = " + x.days + " ≤ " + rl.lookaheadDays + " days"
       });
     });
+
+    /* R6 — next deadline from the profile */
+    var nd = dayDiff((data.profile || {}).next_deadline || "");
+    if (nd !== null) {
+      if (nd < 0) {
+        out.push({ level: "high", title: "Next deadline has passed — " + data.profile.next_deadline, detail: "The deadline on the plan is in the past — confirm or update it.", formula: "days until = " + nd + " < 0" });
+      } else if (nd <= rl.deadlineDays) {
+        out.push({ level: nd <= 7 ? "high" : "info", title: "Next deadline — " + data.profile.next_deadline + " (in " + nd + " day" + (nd === 1 ? "" : "s") + ")", detail: "The nearest deadline on the plan.", formula: "days until = " + nd + " ≤ " + rl.deadlineDays + " days" });
+      }
+    }
+
+    /* R7 — actions: overdue, and ones due soon */
+    var od = [], actSoon = [];
+    (data.actions || []).forEach(function (a) {
+      var st = String(a.status || "").toLowerCase();
+      if (st.indexOf("done") >= 0 || st.indexOf("complete") >= 0) return;
+      var da = dayDiff(a.due || "");
+      if (da === null) return;
+      if (da < 0) od.push({ a: a, da: da });
+      else if (da <= rl.actionDays) actSoon.push({ a: a, da: da });
+    });
+    od.slice(0, 3).forEach(function (x) {
+      out.push({
+        level: "high",
+        title: "Overdue action — " + shortText(x.a.action, 54),
+        detail: "Due " + x.a.due + " (" + Math.abs(x.da) + " day" + (Math.abs(x.da) === 1 ? "" : "s") + " overdue) · " + (x.a.owner || "") + " · " + (x.a.status || ""),
+        formula: "due date < today AND status ≠ Done"
+      });
+    });
+    if (actSoon.length) {
+      actSoon.sort(function (a, b) { return a.da - b.da; });
+      out.push({
+        level: actSoon[0].da <= 3 ? "medium" : "info",
+        title: actSoon.length + " action" + (actSoon.length === 1 ? "" : "s") + " due within " + rl.actionDays + " days",
+        detail: actSoon.slice(0, 4).map(function (x) { return shortText(x.a.action, 46) + " — " + x.a.due + " (" + x.da + "d)"; }).join(" · "),
+        formula: "due − today = " + actSoon[0].da + "…" + actSoon[actSoon.length - 1].da + " days ≤ " + rl.actionDays + " days AND status ≠ Done"
+      });
+    }
+
+    /* R8 — missing reflection / evidence for weeks with logged hours */
+    if (refWeek > 0 && data.weeklyNotes) {
+      var byWeek = {};
+      (data.weeklyNotes || []).forEach(function (n) { byWeek[Number(n.week)] = n; });
+      var missing = 0, missWeeks = [];
+      weekLog.forEach(function (w) {
+        if (w.week <= refWeek && w.logged > 0) {
+          var n = byWeek[w.week];
+          var has = n && ((String(n.note || "").trim().length > 0) || (String(n.evidence || "").trim().length > 0));
+          if (!has) { missing += 1; missWeeks.push(w.week); }
+        }
+      });
+      if (missing >= rl.reflectionMissing) {
+        out.push({
+          level: missing >= 3 ? "medium" : "info",
+          title: "Reflection / evidence missing — " + missing + " week" + (missing === 1 ? "" : "s"),
+          detail: "Hours are logged for week" + (missWeeks.length > 1 ? "s " : " ") + missWeeks.join(", ") + " but there is no note or evidence.",
+          formula: "weeks with logged hours & no note/evidence = " + missing + " ≥ " + rl.reflectionMissing
+        });
+      }
+    }
+
+    /* R9 — score card below its numeric target */
+    (data.kpis || []).forEach(function (kp) {
+      if (!kp || kp.target === undefined || kp.target === null || kp.target === "") return;
+      var v = parseFloat(String(kp.value == null ? "" : kp.value).replace(/[^\d.]/g, ""));
+      var t = Number(kp.target);
+      if (!isFinite(v) || !isFinite(t) || t <= 0) return;
+      if (v < t) {
+        var ratio = v / t;
+        out.push({
+          level: ratio < 0.7 ? "high" : "medium",
+          title: (kp.label || "Score") + " — " + kp.value + " vs target " + kp.target,
+          detail: "Gap " + riskNum(t - v) + " (" + Math.round((1 - ratio) * 100) + "% below target).",
+          formula: "value ÷ target = " + v + " ÷ " + t + " = " + Math.round(ratio * 100) + "% < 100%"
+        });
+      }
+    });
+
+    /* R10 — GPA trend: latest term below the previous term */
+    if (data.gpaTrend && data.gpaTrend.latest && data.gpaTrend.prev) {
+      var gd = data.gpaTrend.latest.gpa - data.gpaTrend.prev.gpa;
+      if (gd <= -rl.gpaDrop) {
+        out.push({
+          level: gd <= -2 * rl.gpaDrop ? "high" : "medium",
+          title: "GPA slipped — " + data.gpaTrend.prev.term + " " + data.gpaTrend.prev.gpa.toFixed(2) + " → " + data.gpaTrend.latest.term + " " + data.gpaTrend.latest.gpa.toFixed(2),
+          detail: "Latest term is " + Math.abs(gd).toFixed(2) + " below the previous term.",
+          formula: "latest − previous = " + data.gpaTrend.latest.gpa.toFixed(2) + " − " + data.gpaTrend.prev.gpa.toFixed(2) + " = " + gd.toFixed(2) + " ≤ −" + rl.gpaDrop
+        });
+      }
+    }
+
+    var order = { high: 0, medium: 1, info: 2 };
+    out.sort(function (a, b) { return (order[a.level] == null ? 9 : order[a.level]) - (order[b.level] == null ? 9 : order[b.level]); });
     return out;
   }
 
@@ -218,12 +350,9 @@
     }
     var auto = buildAutoRisks(data || {});
     var rl = riskSettings(data || {});
-    if (auto === null) {
-      /* Activities not loaded yet: fall back to the advisor notes only */
-      auto = [];
-    }
+    if (auto === null) auto = [];
     var h = '<div class="rf-list">';
-    if (!auto.length) h += '<div class="rf-empty">No auto risk flags triggered — hours coverage, activity pace, heavy weeks and milestones are all clear.</div>';
+    if (!auto.length) h += '<div class="rf-empty">No auto risk flags triggered — hours coverage, activity pace, shortfall, heavy weeks, reflections, scores, GPA and milestones are all clear.</div>';
     auto.forEach(function (f) {
       h += '<div class="rf rf-' + esc(f.level) + '">' +
         '<div class="rf-top"><span class="rf-badge">' + esc(f.level) + '</span><span class="rf-title">' + esc(f.title) + '</span></div>' +
@@ -237,7 +366,7 @@
         return '<div class="rf-note"><span class="rf-note-lvl">' + esc(r.level || "") + '</span>' + esc(r.flag) + '</div>';
       }).join("") + '</div>';
     }
-    h += '<div class="rf-ruleline">Auto rules — hours coverage &lt; ' + rl.hoursMin + '% · activity pace &lt; ' + rl.activityMin + '% · heavy week &gt; ' + rl.heavyMultiple + '× median · milestones within ' + rl.lookaheadDays + ' days (nearest ' + rl.milestoneMax + '). Thresholds are editable in <b>Risk rules</b> on the admin page.</div>';
+    h += '<div class="rf-ruleline">Auto rules — hours coverage &lt; ' + rl.hoursMin + '% · activity pace &lt; ' + rl.activityMin + '% · projected shortfall &gt; ' + rl.shortfallMultiple + '× rate · heavy week &gt; ' + rl.heavyMultiple + '× median · reflections missing ≥ ' + rl.reflectionMissing + ' · score below target · GPA drop ≥ ' + rl.gpaDrop + ' · milestones ≤ ' + rl.lookaheadDays + ' days (nearest ' + rl.milestoneMax + ') · deadline ≤ ' + rl.deadlineDays + ' days · actions due ≤ ' + rl.actionDays + ' days. Thresholds are editable in <b>Risk rules</b> on the admin page.</div>';
     box.innerHTML = h;
   }
 
