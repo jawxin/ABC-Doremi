@@ -84,6 +84,8 @@
       if (window.initAdvisorHours) window.initAdvisorHours(list[0].__email, list[0]);
       if (window.initAdvisorExtras) window.initAdvisorExtras(list[0].__email, list[0]);
       if (window.initTranscriptView) window.initTranscriptView("admin", list[0].__email, list[0]);
+      if (window.initWording) window.initWording(list[0].uiText || {});
+      if (window.initWordingAdmin) window.initWordingAdmin(list[0].__email, list[0]);
     }
     var sel = $("student-select");
     if (sel) {
@@ -93,6 +95,8 @@
           if (window.initAdvisorHours) window.initAdvisorHours(d.__email, d);
           if (window.initAdvisorExtras) window.initAdvisorExtras(d.__email, d);
           if (window.initTranscriptView) window.initTranscriptView("admin", d.__email, d);
+          if (window.initWording) window.initWording(d.uiText || {});
+          if (window.initWordingAdmin) window.initWordingAdmin(d.__email, d);
         }
       });
     }
@@ -126,6 +130,7 @@
           window.caseBoot([r2.data.data]);
           if (window.initParentView) window.initParentView(st, r2.data.data);
           if (window.initTranscriptView) window.initTranscriptView("parent", st, r2.data.data);
+          if (window.initWording) window.initWording(r2.data.data.uiText || {});
         });
       }).catch(function (e) { showLogin("Could not load the dashboard: " + (e.message || e)); });
       return;
@@ -147,6 +152,7 @@
       if (window.initHours) window.initHours(email, row.data);
       if (window.initStudentExtras) window.initStudentExtras(email, row.data);
       if (window.initTranscriptView) window.initTranscriptView("student", email, row.data);
+      if (window.initWording) window.initWording(row.data.uiText || {});
     }).catch(function (e) {
       showLogin("Could not load your dashboard: " + (e.message || e));
     });
