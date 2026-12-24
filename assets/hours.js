@@ -196,8 +196,10 @@
       Promise.all([
         sb.from("activities").select("*").eq("student_email", email.toLowerCase()),
         sb.from("activity_hours").select("activity_id,week,hours").eq("student_email", email.toLowerCase()),
-        sb.from("activity_targets").select("activity_id,week,target").eq("student_email", email.toLowerCase())
+        sb.from("activity_targets").select("activity_id,week,target").eq("student_email", email.toLowerCase()),
+        sb.from("weekly_notes").select("week,note,evidence").eq("student_email", email.toLowerCase())
       ]).then(function (res) {
+        data.weeklyNotes = res[3].data || [];
         activities = res[0].data || [];
         hoursMap = {};
         (res[1].data || []).forEach(function (r) { hoursMap[key(r.activity_id, r.week)] = r.hours; });
@@ -205,7 +207,8 @@
         (res[2].data || []).forEach(function (r) { targetsMap[key(r.activity_id, r.week)] = r.target; });
         var sig = JSON.stringify([
           sortActs(activities).map(function (a) { return [a.id, a.name, a.status, a.weekly_target, a.start_week, a.end_week, a.sort, a.color, a.description, a.next_milestone]; }),
-          Object.keys(targetsMap).sort().map(function (k) { return [k, targetsMap[k]]; })
+          Object.keys(targetsMap).sort().map(function (k) { return [k, targetsMap[k]]; }),
+          (res[3].data || []).map(function (r) { return [r.week, (r.note || "").length, (r.evidence || "").length]; }).sort(function (a, b) { return a[0] - b[0]; })
         ]);
         if (first || sig !== signature) {
           signature = sig;
