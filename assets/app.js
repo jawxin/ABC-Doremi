@@ -62,7 +62,7 @@
     renderKpis(data.kpis || []);
     renderTracks(data.tracks || []);
     renderMilestones(data.milestones || []);
-    renderRisks(data.risks || []);
+    renderRisks(data.risks || [], data);
     renderActions(data.actions || []);
     renderGantt(data.plan || [], data.blackouts || [], Array.isArray(data.ganttActs) ? data.ganttActs : null);
     renderWeeks(data.weekly || [], p);
@@ -106,12 +106,139 @@
     }).join("");
   }
 
-  function renderRisks(risks) {
-    $("risks").innerHTML = risks.map(function (r) {
-      var lv = (r.level || "").toLowerCase();
-      var cls = lv === "high" ? " high" : lv === "low" ? " low" : "";
-      return '<span class="risk' + cls + '" title="' + esc(r.level || "") + '">' + esc(r.flag) + '</span>';
-    }).join("");
+  function riskNum(v) { return Math.round((Number(v) || 0) * 10) / 10; }
+
+  /* Auto risk rules. All thresholds can be overridden in data.riskRules (admin: Risk rules card). */
+  function riskSettings(data) {
+    var r = (data && data.riskRules) || {};
+    return {
+      hoursMin: Number(r.hoursMin) || 85,
+      activityMin: Number(r.activityMin) || 60,
+      heavyMultiple: Number(r.heavyMultiple) || 1.25,
+      lookaheadDays: Number(r.lookaheadDays) || 21,
+      milestoneMax: Number(r.milestoneMax) || 2
+    };
+  }
+
+  function buildAutoRisks(data) {
+    var out = [];
+    var rl = riskSettings(data);
+    var weekLog = data.weekLog || [];
+    if (!weekLog.length) return null;
+    var refWeek = 0;
+    weekLog.forEach(function (w) { if (w.logged > 0) refWeek = w.week; });
+
+    if (refWeek > 0) {
+      /* R1 — hours coverage over weeks that have been started */
+      var sumL = 0, sumT = 0, nW = 0;
+      weekLog.forEach(function (w) {
+        if (w.week <= refWeek && w.logged > 0) { sumL += w.logged; sumT += w.target; nW += 1; }
+      });
+      if (sumT > 0) {
+        var hp = sumL / sumT * 100;
+        if (hp < rl.hoursMin) {
+          out.push({
+            level: hp < 65 ? "high" : "medium",
+            title: "Hours coverage — " + Math.round(hp) + "%",
+            detail: "Logged " + riskNum(sumL) + " of " + riskNum(sumT) + " h in the " + nW + " week" + (nW === 1 ? "" : "s") + " started so far.",
+            formula: "Σ logged ÷ Σ planned = " + riskNum(sumL) + " ÷ " + riskNum(sumT) + " = " + Math.round(hp) + "% < " + rl.hoursMin + "%"
+          });
+        }
+      }
+      /* R2 — each active activity's pace (logged ÷ planned through refWeek) */
+      (data.ganttActs || []).forEach(function (a) {
+        if (a.status !== "active") return;
+        var planned = 0, logged = 0;
+        for (var w = 1; w <= refWeek; w++) {
+          planned += Number(a.targets && a.targets[w - 1]) || 0;
+          var lv = a.logged ? a.logged[w - 1] : null;
+          if (lv) logged += Number(lv) || 0;
+        }
+        if (planned < 2) return;
+        var ap = logged / planned * 100;
+        if (ap < rl.activityMin) {
+          out.push({
+            level: ap < 25 ? "high" : "medium",
+            title: a.name + " — " + (logged > 0 ? Math.round(ap) + "% of planned hours" : "no hours logged yet"),
+            detail: "Logged " + riskNum(logged) + " of " + riskNum(planned) + " h planned through week " + refWeek + ".",
+            formula: "logged ÷ planned = " + riskNum(logged) + " ÷ " + riskNum(planned) + " = " + Math.round(ap) + "% < " + rl.activityMin + "%"
+          });
+        }
+      });
+    }
+
+    /* R3 — heavy week: a week target above the median by the multiple */
+    var tv = weekLog.filter(function (w) { return w.target > 0; }).map(function (w) { return w.target; }).sort(function (a, b) { return a - b; });
+    if (tv.length) {
+      var med = tv.length % 2 ? tv[(tv.length - 1) / 2] : (tv[tv.length / 2 - 1] + tv[tv.length / 2]) / 2;
+      var cut = med * rl.heavyMultiple;
+      var heavy = weekLog.filter(function (w) { return w.target > cut; }).sort(function (a, b) { return b.target - a.target; })[0];
+      if (heavy) {
+        out.push({
+          level: "medium",
+          title: "Heavy week — Week " + heavy.week + " (" + riskNum(heavy.target) + " h)",
+          detail: "Week " + heavy.week + " is the heaviest target: " + riskNum(heavy.target) + " h against a median of " + riskNum(med) + " h/week.",
+          formula: "target ÷ median = " + riskNum(heavy.target) + " ÷ " + riskNum(med) + " = " + (heavy.target / med).toFixed(2) + "× > " + rl.heavyMultiple + "×"
+        });
+      }
+    }
+
+    /* R4 — milestones inside the look-ahead window (nearest few) */
+    var now = new Date(); now.setHours(0, 0, 0, 0);
+    var soon = [];
+    (data.milestones || []).forEach(function (m) {
+      var d = parseMilestoneDate(m.date, now);
+      if (!d) return;
+      var days = Math.round((d.getTime() - now.getTime()) / 86400000);
+      if (days >= 0 && days <= rl.lookaheadDays) soon.push({ m: m, d: d, days: days });
+    });
+    soon.sort(function (a, b) { return a.d - b.d; });
+    soon.slice(0, rl.milestoneMax).forEach(function (x) {
+      var lab = String(x.m.label || "").trim();
+      if (lab.length > 74) lab = lab.slice(0, 72) + "…";
+      out.push({
+        level: x.days <= 7 ? "medium" : "info",
+        title: "Coming up — " + (x.m.date || "") + (x.days === 0 ? " (today)" : " (in " + x.days + " day" + (x.days === 1 ? "" : "s") + ")"),
+        detail: lab,
+        formula: "days until = " + x.days + " ≤ " + rl.lookaheadDays + " days"
+      });
+    });
+    return out;
+  }
+
+  function renderRisks(risks, data) {
+    var box = $("risks");
+    if (!box) return;
+    /* move the old side card up under the KPI strip so the flags read as a band */
+    var card = box.closest ? box.closest(".card") : null;
+    var kpis = $("kpis");
+    if (card && kpis && kpis.parentNode) {
+      card.classList.add("risk-band");
+      kpis.parentNode.insertBefore(card, kpis.nextSibling);
+    }
+    var auto = buildAutoRisks(data || {});
+    var rl = riskSettings(data || {});
+    if (auto === null) {
+      /* Activities not loaded yet: fall back to the advisor notes only */
+      auto = [];
+    }
+    var h = '<div class="rf-list">';
+    if (!auto.length) h += '<div class="rf-empty">No auto risk flags triggered — hours coverage, activity pace, heavy weeks and milestones are all clear.</div>';
+    auto.forEach(function (f) {
+      h += '<div class="rf rf-' + esc(f.level) + '">' +
+        '<div class="rf-top"><span class="rf-badge">' + esc(f.level) + '</span><span class="rf-title">' + esc(f.title) + '</span></div>' +
+        '<div class="rf-detail">' + esc(f.detail) + '</div>' +
+        '<div class="rf-formula"><b>formula</b>' + esc(f.formula) + '</div>' +
+        '</div>';
+    });
+    h += '</div>';
+    if ((risks || []).length) {
+      h += '<div class="rf-notes"><div class="rf-notes-title">Advisor notes · from the plan</div>' + risks.map(function (r) {
+        return '<div class="rf-note"><span class="rf-note-lvl">' + esc(r.level || "") + '</span>' + esc(r.flag) + '</div>';
+      }).join("") + '</div>';
+    }
+    h += '<div class="rf-ruleline">Auto rules — hours coverage &lt; ' + rl.hoursMin + '% · activity pace &lt; ' + rl.activityMin + '% · heavy week &gt; ' + rl.heavyMultiple + '× median · milestones within ' + rl.lookaheadDays + ' days (nearest ' + rl.milestoneMax + '). Thresholds are editable in <b>Risk rules</b> on the admin page.</div>';
+    box.innerHTML = h;
   }
 
   function renderActions(actions) {
