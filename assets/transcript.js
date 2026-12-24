@@ -33,9 +33,26 @@
       if (r.gpa === null) return "No grades yet.";
       return "GPA " + r.gpa.toFixed(2) + " (unweighted) · " + r.weighted.toFixed(2) + " (weighted) · " + r.credits + " credits";
     }
+    function termGpaTrend() {
+      if (!G) return null;
+      var groups = [], by = {};
+      rows.forEach(function (row) {
+        var t = String(row.term || "").trim() || "(no term)";
+        if (!by[t]) { by[t] = []; groups.push(t); }
+        by[t].push(row);
+      });
+      var vals = [];
+      groups.forEach(function (t) {
+        var rr = G.compute(by[t]);
+        if (rr && rr.gpa !== null) vals.push({ term: t, gpa: rr.gpa });
+      });
+      if (vals.length < 2) return null;
+      return { prev: vals[vals.length - 2], latest: vals[vals.length - 1] };
+    }
     function applyGpa() {
       var r = G ? G.compute(rows) : null;
       $("transcript-gpa").textContent = gpaText();
+      data.gpaTrend = termGpaTrend();
       if (G && r && r.gpa !== null) {
         G.updateKpi(data, r.gpa);
         if (window.caseRender) window.caseRender(data);
