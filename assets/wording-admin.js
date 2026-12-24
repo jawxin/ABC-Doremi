@@ -80,5 +80,6 @@
     email = em;
     data = d || {};
     render();
+    if (window.initRiskAdmin) window.initRiskAdmin(email, data);
   };
 })();
