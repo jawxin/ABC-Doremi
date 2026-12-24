@@ -43,6 +43,7 @@
       (res[1].data || []).forEach(function (r) { hoursMap[r.activity_id + "|" + r.week] = r.hours; });
       (res[2].data || []).forEach(function (r) { targetsMap[r.activity_id + "|" + r.week] = r.target; });
       var notes = res[3].data || [];
+      data.weeklyNotes = notes;
       var logs = res[4].data || [];
 
       function tgt(a, wk) {
