@@ -107,12 +107,13 @@
         var opts = cols.map(function (c) { return '<option value="' + c + '"' + (x.color === c ? ' selected' : '') + '>' + c + '</option>'; }).join("");
         return '<tr data-i="' + i + '"><td><input class="kpi-input" data-field="label" value="' + esc(x.label || "") + '" style="' + inpStyle + 'width:120px"></td>' +
           '<td><input class="kpi-input" data-field="value" value="' + esc(x.value == null ? "" : x.value) + '" style="' + inpStyle + 'width:90px"></td>' +
+          '<td><input class="kpi-input" data-field="target" value="' + esc(x.target == null ? "" : x.target) + '" title="numeric target — enables the score-below-target risk flag" style="' + inpStyle + 'width:56px"></td>' +
           '<td><input class="kpi-input" data-field="sub" value="' + esc(x.sub == null ? "" : x.sub) + '" style="' + inpStyle + 'width:80px"></td>' +
           '<td><input type="number" min="0" max="1" step="0.01" class="kpi-input" data-field="progress" value="' + (Number(x.progress) || 0) + '" style="' + inpStyle + 'width:70px"></td>' +
           '<td><select class="kpi-input" data-field="color" style="' + inpStyle + 'padding:4px">' + opts + '</select></td>' +
           '<td><button type="button" class="kpi-del" data-i="' + i + '" style="' + btnStyle + '">Delete</button></td></tr>';
       }).join("");
-      $("ae-kpi-wrap").innerHTML = '<div class="table-wrap" style="max-height:240px;overflow:auto;"><table class="hours-table compact"><thead><tr><th>Label</th><th>Value</th><th>Sub</th><th>Progress (0–1)</th><th>Color</th><th></th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>' +
+      $("ae-kpi-wrap").innerHTML = '<div class="table-wrap" style="max-height:240px;overflow:auto;"><table class="hours-table compact"><thead><tr><th>Label</th><th>Value</th><th>Target</th><th>Sub</th><th>Progress (0–1)</th><th>Color</th><th></th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>' +
         '<div style="margin-top:8px;"><button type="button" id="ae-kpi-add" style="' + btnStyle + '">+ Add score card</button></div>';
     }
     function loadPending() {
@@ -208,6 +209,7 @@
       var field = el.dataset.field;
       var v = el.value;
       if (field === "progress") v = Math.max(0, Math.min(1, Number(v) || 0));
+      if (field === "target") v = v === "" ? "" : (isFinite(Number(v)) ? Number(v) : "");
       data.kpis[i][field] = v;
       saveData();
       if (window.caseRender) window.caseRender(data);
@@ -215,7 +217,7 @@
     $("ae-kpi-wrap").addEventListener("click", function (ev) {
       var t = ev.target;
       if (t.id === "ae-kpi-add") {
-        data.kpis.push({ label: "New score", value: "—", sub: "", progress: 0, color: "blue" });
+        data.kpis.push({ label: "New score", value: "—", target: "", sub: "", progress: 0, color: "blue" });
         saveData(); drawKpi();
       } else if (t.classList.contains("kpi-del")) {
         data.kpis.splice(Number(t.dataset.i), 1);
