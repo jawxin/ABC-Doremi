@@ -155,8 +155,10 @@
       Promise.all([
         sb.from("activities").select("*").eq("student_email", email.toLowerCase()),
         sb.from("activity_hours").select("activity_id,week,hours").eq("student_email", email.toLowerCase()),
-        sb.from("activity_targets").select("activity_id,week,target").eq("student_email", email.toLowerCase())
+        sb.from("activity_targets").select("activity_id,week,target").eq("student_email", email.toLowerCase()),
+        sb.from("weekly_notes").select("week,note,evidence").eq("student_email", email.toLowerCase())
       ]).then(function (res) {
+        data.weeklyNotes = res[3].data || [];
         activities = res[0].data || [];
         hoursMap = {};
         (res[1].data || []).forEach(function (r) { hoursMap[M.key(r.activity_id, r.week)] = r.hours; });
