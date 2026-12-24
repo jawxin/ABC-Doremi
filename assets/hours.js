@@ -42,12 +42,17 @@
     /* activity rows for the Gantt (start/end and per-week targets) */
     data.ganttActs = acts.map(function (a) {
       var targets = [];
-      for (var gw = 1; gw <= 53; gw++) targets.push(targetFor(a, gw, targetsMap));
+      var loggedArr = [];
+      for (var gw = 1; gw <= 53; gw++) {
+        targets.push(targetFor(a, gw, targetsMap));
+        var gv = hoursFor(hoursMap, a.id, gw);
+        loggedArr.push(gv === null ? null : gv);
+      }
       return {
         id: a.id, name: a.name, color: a.color || "blue", status: a.status || "active",
         description: a.description || "", next: a.next_milestone || "",
         start_week: Number(a.start_week) || 1, end_week: Number(a.end_week) || 53,
-        targets: targets, category: a.category || ""
+        targets: targets, logged: loggedArr, category: a.category || ""
       };
     });
     /* track bars */
@@ -84,6 +89,17 @@
       });
       w.hours = sum;
     });
+    /* compact weekly totals for the auto risk engine */
+    data.weekLog = [];
+    for (var rw = 1; rw <= 53; rw++) {
+      var rT = 0, rL = 0;
+      active.forEach(function (a) {
+        rT += targetFor(a, rw, targetsMap);
+        var rh = hoursFor(hoursMap, a.id, rw);
+        if (rh) rL += rh;
+      });
+      data.weekLog.push({ week: rw, target: rT, logged: rL });
+    }
   }
 
   window.hoursModel = {
