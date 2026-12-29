@@ -200,7 +200,7 @@
         });
       } else if (t.classList && t.classList.contains("del-activity")) {
         var id = t.dataset.id;
-        if (!window.confirm("Delete this activity? Its logged hours and targets will be removed.")) return;
+        if (!window.confirm(window.i18nT ? window.i18nT("Delete this activity? Its logged hours and targets will be removed.") : "Delete this activity? Its logged hours and targets will be removed.")) return;
         sb.from("activities").delete().eq("id", id).then(function (res) {
           if (res.error) console.error("delete activity failed", res.error);
           loadAll(true);
