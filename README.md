@@ -81,6 +81,24 @@ Each commit to `main` triggers a redeploy (about a minute).
 | Weekly | Last 8 weeks chart and hours-logged summary |
 | (planning workbook) Summer School | Optional **Summer shortlist** card (`--summer` flag) |
 
+## Zhou Jingxiang page
+
+- Live student page: https://jawxin.github.io/ABC-Doremi/zhoujingxiang.html
+- It uses the same Supabase email + password login as `abner.html`.
+- Each student page is owner-bound via `window.PAGE_OWNER_ID`: `abner.html` only opens Abner's row and `zhoujingxiang.html` only Zhou's. A different student is signed out with an access message.
+- Advisors who open a student URL see only that page owner's dashboard (no student selector). `admin.html` remains the place where advisors see every student.
+- Postgres row-level security also enforces the same rule at the database: a student login can select only their own `public.students` row; advisors can select all.
+- Zhou Jingxiang's login: `2736292933@qq.com`; display name in Supabase: `Zhou Jingxiang`.
+- His live data lives in Supabase (`public.students`), not in this repo. `data/zhoujingxiang.json` and `.js` are local-only backups and stay gitignored.
+- The older unauthenticated local preview is kept outside the repo as `zhoujingxiang-preview.html`.
+- The Gantt renderer in `assets/app.js` supports the 13th month label `Dec 2027`.
+
+## English ↔ Chinese
+- Every page with the translation scripts shows a small fixed button: **中文** in English mode and **English** in Chinese mode. The choice is saved in `localStorage` under `site-lang` and reloads the page.
+- `assets/i18n.js` translates text nodes, `placeholder` / `title` / `aria-label` attributes, page titles, month/date labels, generated risk formulas and planning check-in summaries. `assets/i18n-zh.js` holds the dictionary.
+- The translation layer covers admin, Abner, Zhou, parent, index/example, abner-v2 and planning pages, including admin risk rules, wording editor, auto risk messages, KPI/transcript controls and the `planning.html` page.
+- Page-specific alerts/confirms use the `i18nT()` helper so they follow the selected language.
+
 ## Planning dashboard
 
 `planning.html` renders the **Planning Dashboard** workbook (Start Here, Monthly Plan, Weekly Check-in, Summer School sheets): weekly rhythm, key dates, monthly focus with status, Summer shortlist and weekly target hours.
