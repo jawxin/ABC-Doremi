@@ -2,6 +2,7 @@
 (function () {
   "use strict";
   function $(id) { return document.getElementById(id); }
+  function T(s) { return window.i18nT ? window.i18nT(s) : s; }
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -282,7 +283,7 @@
     var reset = document.getElementById("checkin-reset");
     if (reset) {
       reset.onclick = function () {
-        if (!confirm("Clear the hours you entered in this browser?")) return;
+        if (!confirm(T("Clear the hours you entered in this browser?"))) return;
         saveActuals(d, {});
         renderCheckin(d);
     renderKpis(d);
@@ -310,18 +311,18 @@
     if (!f) return;
     var nm = (f.name || "").toLowerCase();
     if (nm.endsWith(".xlsx") || nm.endsWith(".xls")) {
-      if (typeof XLSX === "undefined") { alert("The Excel reader did not load."); return; }
+      if (typeof XLSX === "undefined") { alert(T("The Excel reader did not load.")); return; }
       var fr = new FileReader();
       fr.onload = function () {
         try {
           var wb = XLSX.read(new Uint8Array(fr.result), { type: "array" });
           var d = parsePlanningWorkbook(wb);
           if (!d.name || !(d.monthly.length || d.rhythm.length)) {
-            alert("This workbook does not look like a Planning Dashboard (need Start Here and Monthly Plan sheets).");
+            alert(T("This workbook does not look like a Planning Dashboard (need Start Here and Monthly Plan sheets)."));
             return;
           }
           render(d);
-        } catch (e) { alert("Could not read the workbook: " + e.message); }
+        } catch (e) { alert(T("Could not read the workbook:") + " " + e.message); }
       };
       fr.readAsArrayBuffer(f);
       return;
@@ -331,9 +332,9 @@
       try {
         var d2 = JSON.parse(String(fr2.result));
         if (d2 && d2.data) d2 = d2.data;
-        if (!d2 || !(d2.monthly || d2.rhythm)) { alert("This JSON is not planning data."); return; }
+        if (!d2 || !(d2.monthly || d2.rhythm)) { alert(T("This JSON is not planning data.")); return; }
         render(d2);
-      } catch (e) { alert("That file is not valid JSON."); }
+      } catch (e) { alert(T("That file is not valid JSON.")); }
     };
     fr2.readAsText(f);
   }
