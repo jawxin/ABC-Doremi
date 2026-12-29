@@ -145,9 +145,14 @@
       var ownerId = window.PAGE_OWNER_ID || "";
       if (row.is_advisor) {
         if (ownerId) {
-          sb.from("students").select("data").eq("id", ownerId).maybeSingle().then(function (ro) {
+          sb.from("students").select("email,data").eq("id", ownerId).maybeSingle().then(function (ro) {
             if (!ro.data || !ro.data.data) { showLogin("No dashboard is linked to this page."); return; }
+            var ownerEmail = ro.data.email || "";
             window.caseBoot([ro.data.data]);
+            if (window.initHours) window.initHours(ownerEmail, ro.data.data);
+            if (window.initStudentExtras) window.initStudentExtras(ownerEmail, ro.data.data);
+            if (window.initTranscriptView) window.initTranscriptView("student", ownerEmail, ro.data.data);
+            if (window.initWording) window.initWording(ro.data.data.uiText || {});
           }).catch(function (e) { showLogin("Could not load this dashboard: " + (e.message || e)); });
           return;
         }
