@@ -7,6 +7,7 @@
   var MONTHS = ["Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec 2027"];
 
   function $(id) { return document.getElementById(id); }
+  function tr(s) { return window.i18nT ? window.i18nT(s) : s; }
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -719,7 +720,7 @@
     var name = (f.name || "").toLowerCase();
     if (name.endsWith(".xlsx") || name.endsWith(".xls")) {
       if (typeof XLSX === "undefined") {
-        alert("The Excel reader did not load. Use the JSON export (tools/xlsx_to_json.py) instead.");
+        alert(tr("The Excel reader did not load. Use the JSON export (tools/xlsx_to_json.py) instead."));
         return;
       }
       var fr = new FileReader();
@@ -728,12 +729,12 @@
           var wb = XLSX.read(new Uint8Array(fr.result), { type: "array" });
           var data = workbookToData(wb);
           if (!data.profile.name) {
-            alert("This workbook does not look like a Student Case Dashboard backbone (no Profile sheet or Student name).");
+            alert(tr("This workbook does not look like a Student Case Dashboard backbone (no Profile sheet or Student name)."));
             return;
           }
           boot(data);
         } catch (e) {
-          alert("Could not read the workbook: " + e.message);
+          alert(tr("Could not read the workbook:") + " " + e.message);
         }
       };
       fr.readAsArrayBuffer(f);
@@ -744,7 +745,7 @@
       try {
         boot(JSON.parse(String(fr2.result)));
       } catch (e) {
-        alert("That file is not valid JSON. Use a .json export or an .xlsx backbone workbook.");
+        alert(tr("That file is not valid JSON. Use a .json export or an .xlsx backbone workbook."));
       }
     };
     fr2.readAsText(f);
