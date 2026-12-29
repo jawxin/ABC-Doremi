@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var MONTHS = ["Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"];
+  var MONTHS = ["Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec 2027"];
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -380,7 +380,9 @@
   }
 
   function monthIndex(label) {
-    var s = String(label || "").trim().slice(0, 3);
+    var full = String(label || "").trim();
+    if (/^Dec\s*2027$/i.test(full)) return 12;
+    var s = full.slice(0, 3);
     var i = MONTHS.map(function (m) { return m.toLowerCase(); }).indexOf(s.toLowerCase());
     return i;
   }
@@ -431,7 +433,7 @@
       return '<div class="gantt-track"><b>' + esc(row.track) + '</b><span>' + esc(row.focus || "") + '</span></div>' +
         '<div class="gantt-lane">' + bandsHtml(idx === 0) +
         '<div class="gantt-bar" style="left:' + left + '%;width:' + width + '%;background:var(--' + esc(row.color || "blue") + ')"></div></div>' +
-        '<div class="gantt-hours">' + esc(row.hours) + '<small>h / wk</small></div>';
+        '<div class="gantt-hours">' + (row.hours && row.hours !== "—" ? esc(row.hours) + '<small>h / wk</small>' : '') + '</div>';
     }).join("");
 
     $("gantt").innerHTML = head + rows + "</div>";
@@ -530,8 +532,9 @@
   function renderWeeks(weekly, p) {
     if (!weekly.length) {
       $("hours-big").textContent = "0";
-      $("hours-sub").textContent = "";
+      $("hours-sub").textContent = "not started yet";
       $("week-chart").innerHTML = "";
+      $("hours-bar").style.width = "0%";
       return;
     }
     var target = Number(p.hours_target) || Number(weekly[weekly.length - 1].target) || 12;
