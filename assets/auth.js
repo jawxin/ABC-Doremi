@@ -135,17 +135,30 @@
       }).catch(function (e) { showLogin("Could not load the dashboard: " + (e.message || e)); });
       return;
     }
-    sb.from("students").select("email,name,is_advisor,data").ilike("email", email).maybeSingle().then(function (res) {
+    sb.from("students").select("id,email,name,is_advisor,data").ilike("email", email).maybeSingle().then(function (res) {
       if (res.error) { showLogin(res.error.message || "Could not load your dashboard."); return; }
       var row = res.data;
       if (!row) {
         showLogin("No dashboard is linked to " + email + ". Contact your case manager.");
         return;
       }
+      var ownerId = window.PAGE_OWNER_ID || "";
       if (row.is_advisor) {
+        if (ownerId) {
+          sb.from("students").select("data").eq("id", ownerId).maybeSingle().then(function (ro) {
+            if (!ro.data || !ro.data.data) { showLogin("No dashboard is linked to this page."); return; }
+            window.caseBoot([ro.data.data]);
+          }).catch(function (e) { showLogin("Could not load this dashboard: " + (e.message || e)); });
+          return;
+        }
         loadAllStudents().then(function (list) {
           window.caseBoot(list.length ? list : [row.data]);
         }).catch(function () { window.caseBoot([row.data]); });
+        return;
+      }
+      if (ownerId && row.id !== ownerId) {
+        showLogin("This page belongs to another student. Sign in with the account issued for this dashboard.");
+        sb.auth.signOut();
         return;
       }
       window.caseBoot([row.data]);
