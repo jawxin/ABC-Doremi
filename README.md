@@ -109,6 +109,16 @@ The shared `assets/app.js` layout runs for every student page (and mirrors the c
 
 Dynamic modules (`student-extra.js`, `hours.js`, `transcript.js`, `advisor-extra.js`, etc.) append their cards after the first render; a MutationObserver in `app.js` re-applies the order automatically.
 
+## Completed milestone history
+Each milestone object in `students.data.milestones` now has:
+- `status`: `"upcoming"` or `"completed"`
+- `completed_on`: ISO date (`YYYY-MM-DD`) or `""`
+
+- Advisors get a **Milestone history** card on `admin.html` (loaded from `assets/milestone-admin.js`). They can switch status and set the completion date; changes auto-save to Supabase.
+- Completed milestones disappear from the student’s **Key dates** card and the “Next milestone” widget, and appear in the student/parent **Past milestones** section with the completion date.
+- Marking a milestone completed sets today’s date by default. Switching it back to upcoming clears the completion date.
+- Student/parent views read these fields from the same milestone objects; no separate history table is needed.
+
 ## English ↔ Chinese
 - Every page with the translation scripts shows a small fixed button: **中文** in English mode and **English** in Chinese mode. The choice is saved in `localStorage` under `site-lang` and reloads the page.
 - `assets/i18n.js` translates text nodes, `placeholder` / `title` / `aria-label` attributes, page titles, month/date labels, generated risk formulas and planning check-in summaries. `assets/i18n-zh.js` holds the dictionary.
