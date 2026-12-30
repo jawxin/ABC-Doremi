@@ -12,7 +12,9 @@
     var M = window.hoursModel;
     var main = document.querySelector("main.page");
     if (!main) return;
-    var old = $("pv-extras"); if (old) old.remove();
+    ["pv-extras", "pv-hours", "pv-notes", "pv-log"].forEach(function (id) {
+      var el = $(id); if (el) el.remove();
+    });
     var plan = (data && data.weeklyPlan) || [];
     if (!plan.length) {
       plan = ((data && data.weekly) || []).map(function (w, i) {
