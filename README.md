@@ -93,6 +93,22 @@ Each commit to `main` triggers a redeploy (about a minute).
 - The older unauthenticated local preview is kept outside the repo as `zhoujingxiang-preview.html`.
 - The Gantt renderer in `assets/app.js` supports the 13th month label `Dec 2027`.
 
+## Student dashboard flow
+The shared `assets/app.js` layout runs for every student page (and mirrors the core flow on the admin page), so future pages using the standard dashboard modules inherit it automatically:
+
+1. KPI targets
+2. Key dates — full-width highlighted spotlight card
+3. Weekly reminder (when a week still needs hours)
+4. Weekly reflection & evidence
+5. Weekly check-in · hours completed
+6. Other activities, then Suggest an activity
+7. Service tracks
+8. Prep schedule, Summer plan, Transcript & GPA
+9. **Things to pay attention to.** (the old “Risk flags”; kept at the bottom)
+10. “This month · actions” stays available on admin only; it is hidden on student pages because key dates + the attention section already surface the same deadlines.
+
+Dynamic modules (`student-extra.js`, `hours.js`, `transcript.js`, `advisor-extra.js`, etc.) append their cards after the first render; a MutationObserver in `app.js` re-applies the order automatically.
+
 ## English ↔ Chinese
 - Every page with the translation scripts shows a small fixed button: **中文** in English mode and **English** in Chinese mode. The choice is saved in `localStorage` under `site-lang` and reloads the page.
 - `assets/i18n.js` translates text nodes, `placeholder` / `title` / `aria-label` attributes, page titles, month/date labels, generated risk formulas and planning check-in summaries. `assets/i18n-zh.js` holds the dictionary.
