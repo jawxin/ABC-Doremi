@@ -828,5 +828,18 @@ Object.assign(window.ZH, {
   "A-Levels + winter mocks + application prep": "A-Level + 冬季模考 + 申请准备",
   "A-Levels + winter mocks + term exams": "A-Level + 冬季模考 + 学期考试",
   "Things to pay attention to.": "需要注意的事项",
-  "days out": "天后"
+  "days out": "天后",
+  "Past milestones": "过往里程碑",
+  "completed milestones · your record": "已完成的里程碑 · 你的记录",
+  "Completed on": "完成于",
+  "Completion date": "完成日期",
+  "No completed milestones yet.": "还没有已完成的里程碑。",
+  "No upcoming key dates.": "暂无即将到来的关键日期。",
+  "Milestone history": "里程碑历史",
+  "mark completed · the student sees completed milestones under Past milestones": "标记完成 · 学生将在“过往里程碑”中看到已完成的里程碑",
+  "Milestone date": "里程碑日期",
+  "Milestone": "里程碑",
+  "Upcoming": "待完成",
+  "Completed": "已完成",
+  "Changes save automatically to this student.": "更改会自动保存到该学生。"
 });
