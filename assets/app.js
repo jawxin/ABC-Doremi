@@ -659,7 +659,7 @@
     if (keyDates) keyDates.classList.add("key-dates-spotlight");
     if (risks) {
       var riskHeading = risks.querySelector("h2");
-      if (riskHeading) riskHeading.textContent = "Things to pay attention to.";
+      if (riskHeading && riskHeading.textContent.trim() === "Risk flags") riskHeading.textContent = "Things to pay attention to.";
     }
     var prep = cardFor("#gantt");
     var actions = cardFor("#actions");
