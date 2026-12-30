@@ -826,5 +826,6 @@ Object.assign(window.ZH, {
   "IELTS 7.5+ + SAT second sitting + winter mocks begin": "雅思 7.5+ + SAT 二考 + 冬季模考开始",
   "SAT follow-up + research wrap-up + winter mocks": "SAT 后续 + 科研收尾 + 冬季模考",
   "A-Levels + winter mocks + application prep": "A-Level + 冬季模考 + 申请准备",
-  "A-Levels + winter mocks + term exams": "A-Level + 冬季模考 + 学期考试"
+  "A-Levels + winter mocks + term exams": "A-Level + 冬季模考 + 学期考试",
+  "Things to pay attention to.": "需要注意的事项"
 });
