@@ -12,7 +12,9 @@
   window.initAdvisorExtras = function (email, data) {
     var sb = window.supabaseClient;
     if (!sb || !email) return;
-    var old = $("ae-extras"); if (old) old.remove();
+    ["ae-extras", "ae-kpi", "pending-card", "ae-reflection", "ae-log", "ae-parents"].forEach(function (id) {
+      var el = $(id); if (el) el.remove();
+    });
     var main = document.querySelector("main.page");
     var plan = (data && data.weeklyPlan) || [];
     if (!plan.length) {
