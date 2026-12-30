@@ -292,3 +292,19 @@ table.summer .s-sub { color: var(--gray); font-size: 11px; margin-top: 2px; }
 .rf-note-lvl { display: inline-block; font-size: 7.5px; font-weight: 700; border-radius: 99px; background: #eef1f5; color: #7a8696; padding: 1px 6px; margin-right: 5px; text-transform: uppercase; }
 .rf-ruleline { font-size: 8.5px; color: #97a2b0; margin-top: 9px; line-height: 1.5; }
 .risk-band .risks { display: block; }
+
+/* ---------- student flow: make key dates a top-level spotlight ---------- */
+.key-dates-spotlight {
+  border-left: 4px solid var(--amber);
+  background: linear-gradient(135deg, #fffaf0 0%, #ffffff 62%);
+  box-shadow: 0 2px 10px rgba(196, 138, 18, .12);
+}
+.key-dates-spotlight h2 { color: var(--navy); font-size: 12px; letter-spacing: .06em; margin-bottom: 8px; }
+.key-dates-spotlight .milestones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
+.key-dates-spotlight .milestones li { font-size: 13px; padding: 8px 0; border-top: 1px solid #f2ead8; align-items: baseline; }
+.key-dates-spotlight .milestones li:nth-child(1), .key-dates-spotlight .milestones li:nth-child(2) { border-top: 0; padding-top: 0; }
+.key-dates-spotlight .milestones .m-date { color: var(--navy); }
+@media (max-width: 720px) {
+  .key-dates-spotlight .milestones { grid-template-columns: 1fr; }
+  .key-dates-spotlight .milestones li:nth-child(2) { border-top: 1px solid #f2ead8; padding-top: 8px; }
+}
