@@ -308,3 +308,34 @@ table.summer .s-sub { color: var(--gray); font-size: 11px; margin-top: 2px; }
   .key-dates-spotlight .milestones { grid-template-columns: 1fr; }
   .key-dates-spotlight .milestones li:nth-child(2) { border-top: 1px solid #f2ead8; padding-top: 8px; }
 }
+
+/* ---------- top-bar priority widgets: next milestone + next deadline ---------- */
+.head-stats { gap: 12px; align-items: stretch; }
+.head-stats > div.hs-widget {
+  background: linear-gradient(180deg, #fff8e8 0%, #ffffff 72%);
+  color: var(--navy);
+  border-radius: 12px;
+  border-top: 4px solid var(--amber);
+  padding: 10px 16px 11px;
+  min-width: 176px;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, .22);
+}
+.head-stats > div.hs-widget.hs-widget-deadline {
+  background: linear-gradient(180deg, #edf5ff 0%, #ffffff 72%);
+  border-top-color: var(--blue);
+}
+.hs-widget .hs-label { color: #566b84; font-size: 9.5px; letter-spacing: .1em; }
+.hs-widget .hs-value { color: var(--navy); font-size: 28px; font-weight: 700; line-height: 1.1; margin-top: 3px; }
+.hs-widget .hs-desc { color: #34495e; font-size: 11px; line-height: 1.3; margin-top: 3px; max-width: 230px; }
+.head-stats > div:not(.hs-widget) {
+  background: rgba(255, 255, 255, .08);
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 10px;
+  padding: 9px 12px;
+}
+.head-stats > div:not(.hs-widget) .hs-value { font-size: 20px; }
+@media (max-width: 740px) {
+  .head-stats { gap: 10px; flex-wrap: wrap; }
+  .head-stats > div.hs-widget { flex: 1 1 160px; min-width: 0; }
+  .hs-widget .hs-value { font-size: 24px; }
+}
