@@ -119,6 +119,12 @@ Each milestone object in `students.data.milestones` now has:
 - Marking a milestone completed sets today’s date by default. Switching it back to upcoming clears the completion date.
 - Student/parent views read these fields from the same milestone objects; no separate history table is needed.
 
+## Admin activity editing
+- The Activities table uses a category dropdown: Academic, Art, Athletics, Community Service/Volunteer, Cultural, Dance, Debate/Speech, Environmental, Family responsibilities, Foreign Language, Hobby, Internship, Journalism/Publishing, Music, Religious, Research, Robotics, School Spirit, Science/Math, Social Justice, Student government/Politics, Theater/Drama, Other.
+- Choosing a category sets the activity’s color automatically from the category-to-color map in `assets/advisor-hours.js`. The color dropdown remains available for manual overrides.
+- Changing an activity’s **weekly target**, **start week**, or **end week** autofills its weekly target cells: weeks inside the start–end range get the weekly target, weeks outside get 0. It upserts all 53 `activity_targets` rows for that activity and refreshes the weekly grid/track bars.
+- Existing activities were migrated from the old categories (Service, Test Prep, Competition, Enrichment) to the new list.
+
 ## English ↔ Chinese
 - Every page with the translation scripts shows a small fixed button: **中文** in English mode and **English** in Chinese mode. The choice is saved in `localStorage` under `site-lang` and reloads the page.
 - `assets/i18n.js` translates text nodes, `placeholder` / `title` / `aria-label` attributes, page titles, month/date labels, generated risk formulas and planning check-in summaries. `assets/i18n-zh.js` holds the dictionary.
