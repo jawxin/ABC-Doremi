@@ -86,6 +86,7 @@
       if (window.initTranscriptView) window.initTranscriptView("admin", list[0].__email, list[0]);
       if (window.initWording) window.initWording(list[0].uiText || {});
       if (window.initWordingAdmin) window.initWordingAdmin(list[0].__email, list[0]);
+      if (window.initMilestoneAdmin) window.initMilestoneAdmin(list[0].__email, list[0]);
     }
     var sel = $("student-select");
     if (sel) {
@@ -97,6 +98,7 @@
           if (window.initTranscriptView) window.initTranscriptView("admin", d.__email, d);
           if (window.initWording) window.initWording(d.uiText || {});
           if (window.initWordingAdmin) window.initWordingAdmin(d.__email, d);
+          if (window.initMilestoneAdmin) window.initMilestoneAdmin(d.__email, d);
         }
       });
     }
