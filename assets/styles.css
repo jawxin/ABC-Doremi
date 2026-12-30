@@ -359,7 +359,7 @@ table.summer .s-sub { color: var(--gray); font-size: 11px; margin-top: 2px; }
 .past-milestones li { padding: 8px 0; border-top: 1px solid #eef1f5; align-items: flex-start; }
 .past-milestones li:nth-child(1), .past-milestones li:nth-child(2) { border-top: 0; padding-top: 0; }
 .past-milestones .pm-completed { display: block; margin-top: 3px; font-size: 10.5px; font-weight: 700; color: #228b57; }
-.ms-history-table select, .ms-history-table input[type="date"] {
+.ms-history-table select, .ms-history-table input[type="date"], .ms-history-table input[type="text"] {
   font-size: 11px;
   padding: 4px 6px;
   border: 1px solid #d0d7e3;
