@@ -32,18 +32,32 @@
     return dt;
   }
 
+  function milestoneIsDone(m) {
+    return !!(m && (String(m.status || "").toLowerCase() === "completed" || (!m.status && m.completed_on)));
+  }
+
+  function formatCompletedDate(s) {
+    var iso = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!iso) return String(s || "");
+    var mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    var d = new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+    if (isNaN(d.getTime())) return String(s || "");
+    return mon[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear();
+  }
+
   function nextMilestone(ms) {
     var now = new Date();
     now.setHours(0, 0, 0, 0);
     var best = null, bestDate = null;
-    (ms || []).forEach(function (m) {
+    var pending = (ms || []).filter(function (m) { return !milestoneIsDone(m); });
+    pending.forEach(function (m) {
       var d = parseMilestoneDate(m.date, now);
       if (!d) return;
       if (d < now) return;
       if (!bestDate || d < bestDate) { bestDate = d; best = m; }
     });
-    if (!best && (ms || []).length) {
-      var last = ms[ms.length - 1];
+    if (!best && pending.length) {
+      var last = pending[pending.length - 1];
       return { date: last.date, label: last.label, dateObj: parseMilestoneDate(last.date, now) };
     }
     if (!best) return null;
@@ -65,6 +79,7 @@
     renderKpis(data.kpis || []);
     renderTracks(data.tracks || []);
     renderMilestones(data.milestones || []);
+    renderPastMilestones(data);
     renderRisks(data.risks || [], data);
     renderActions(data.actions || []);
     renderGantt(data.plan || [], data.blackouts || [], Array.isArray(data.ganttActs) ? data.ganttActs : null);
@@ -104,10 +119,43 @@
   }
 
   function renderMilestones(ms) {
-    $("milestones").innerHTML = ms.map(function (m) {
+    var pending = (ms || []).filter(function (m) { return !milestoneIsDone(m); });
+    $("milestones").innerHTML = pending.length ? pending.map(function (m) {
       return '<li><span class="dot ' + esc(m.color || "amber") + '"></span><span><span class="m-date">' +
         esc(m.date) + '</span> ' + esc(m.label) + '</span></li>';
-    }).join("");
+    }).join("") : '<li>No upcoming key dates.</li>';
+  }
+
+  function renderPastMilestones(data) {
+    var mode = window.AUTH_MODE || "";
+    var old = $("past-milestones-card");
+    if (mode === "admin") { if (old) old.remove(); return; }
+    var main = document.querySelector("main.page");
+    if (!main) return;
+    var list = (data.milestones || []).map(function (m, i) { return { m: m, i: i }; }).filter(function (x) { return milestoneIsDone(x.m); });
+    list.sort(function (a, b) {
+      var da = String(a.m.completed_on || ""), db = String(b.m.completed_on || "");
+      if (da !== db) return da < db ? 1 : -1;
+      return a.i - b.i;
+    });
+    var card = old;
+    if (!card) {
+      card = document.createElement("section");
+      card.className = "card";
+      card.id = "past-milestones-card";
+      main.appendChild(card);
+    }
+    var h = '<div class="card-head"><h2>Past milestones</h2><span class="legend-note">completed milestones · your record</span></div>';
+    if (!list.length) {
+      h += '<div class="hours-total">No completed milestones yet.</div>';
+    } else {
+      h += '<ul class="milestones past-milestones">' + list.map(function (x) {
+        var m = x.m;
+        return '<li><span class="dot green"></span><span><span class="m-date">' + esc(m.date || "") + '</span> ' + esc(m.label || "") +
+          '<span class="pm-completed">Completed on <span>' + esc(formatCompletedDate(m.completed_on || "")) + '</span></span></span></li>';
+      }).join("") + '</ul>';
+    }
+    card.innerHTML = h;
   }
 
   function riskNum(v) { return Math.round((Number(v) || 0) * 10) / 10; }
@@ -672,11 +720,13 @@
     var summer = $id("summer-card");
     var transcript = $id("transcript-card");
     var reminder = $id("reminder-banner");
+    var pastMilestones = cardOf("past-milestones-card");
+    var milestoneAdmin = cardOf("milestone-admin-card");
     var order = [];
     function add(el) { if (el && order.indexOf(el) === -1) order.push(el); }
 
     if (isAdmin) {
-      add(kpis); add(keyDates);
+      add(kpis); add(keyDates); add(milestoneAdmin);
       add(cardOf("ae-reflection")); add(cardOf("advisor-hours-card")); add(cardOf("ae-log"));
       add(tracks);
       add(cardOf("manage-card")); add(cardOf("targets-card")); add(cardOf("ae-kpi"));
@@ -687,11 +737,11 @@
     } else if (isParent) {
       add(kpis); add(keyDates); add(reminder);
       add(cardOf("pv-notes")); add(cardOf("pv-hours")); add(cardOf("pv-log"));
-      add(tracks); add(prep); add(summer); add(transcript); add(risks); add(actions);
+      add(tracks); add(prep); add(summer); add(transcript); add(pastMilestones); add(risks); add(actions);
     } else {
       add(kpis); add(keyDates); add(reminder);
       add(cardOf("reflection-card")); add(cardOf("hours-card")); add(cardOf("log-card")); add(cardOf("suggest-card"));
-      add(tracks); add(prep); add(summer); add(transcript); add(risks); add(actions);
+      add(tracks); add(prep); add(summer); add(transcript); add(pastMilestones); add(risks); add(actions);
     }
     if (!isAdmin && actions) actions.style.display = "none";
     var desired = order.filter(Boolean);
