@@ -57,7 +57,7 @@
       .filter(Boolean).join(" · ");
     $("next-deadline").textContent = p.next_deadline || "—";
     $("days-out").textContent = p.days_out || "—";
-    $("tracks-active").textContent = (data.tracks || []).length;
+    if ($("tracks-active")) $("tracks-active").textContent = (data.tracks || []).length;
     var nm = nextMilestone(data.milestones || []);
     if ($("next-milestone")) $("next-milestone").textContent = nm ? nm.date : "—";
     if ($("next-milestone-label")) $("next-milestone-label").textContent = nm ? nm.label : "";
@@ -633,6 +633,8 @@
     var deadlineEl = $id("next-deadline");
     if (milestoneEl && milestoneEl.parentNode) milestoneEl.parentNode.classList.add("hs-widget", "hs-widget-milestone");
     if (deadlineEl && deadlineEl.parentNode) deadlineEl.parentNode.classList.add("hs-widget", "hs-widget-deadline");
+    var tracksActiveEl = $id("tracks-active");
+    if (tracksActiveEl && tracksActiveEl.parentNode && !isAdmin) tracksActiveEl.parentNode.style.display = "none";
     var cardOf = function (id) {
       var el = $id(id);
       return el && el.closest ? el.closest(".card") : null;
