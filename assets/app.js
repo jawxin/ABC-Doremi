@@ -5,6 +5,8 @@
   "use strict";
 
   var MONTHS = ["Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec 2027"];
+  var layoutObserver = null;
+  var layoutTimer = null;
 
   function $(id) { return document.getElementById(id); }
   function tr(s) { return window.i18nT ? window.i18nT(s) : s; }
@@ -72,6 +74,7 @@
     $("foot-left").textContent = "Prepared by the case-management team" +
       (p.report_date ? " · data as of " + p.report_date : "");
     document.title = (p.name ? p.name + " · " : "") + "Student Case Dashboard";
+    applyDashboardLayout();
   }
 
   function renderKpis(kpis) {
@@ -342,13 +345,8 @@
   function renderRisks(risks, data) {
     var box = $("risks");
     if (!box) return;
-    /* move the old side card up under the KPI strip so the flags read as a band */
     var card = box.closest ? box.closest(".card") : null;
-    var kpis = $("kpis");
-    if (card && kpis && kpis.parentNode) {
-      card.classList.add("risk-band");
-      kpis.parentNode.insertBefore(card, kpis.nextSibling);
-    }
+    if (card) card.classList.add("risk-band");
     var auto = buildAutoRisks(data || {});
     var rl = riskSettings(data || {});
     if (auto === null) auto = [];
@@ -607,6 +605,101 @@
     $("summer-note").textContent = data.summerNote || "Not yet decided.";
   }
 
+  /* Shared student-focused order. It also keeps the admin page aligned with the
+     same core flow (reflection → hours → other activities → tracks → attention)
+     and re-runs whenever a module adds its card after the first render. */
+  function scheduleLayout() {
+    if (layoutTimer) return;
+    layoutTimer = setTimeout(function () { layoutTimer = null; applyDashboardLayout(); }, 25);
+  }
+
+  function ensureLayoutObserver() {
+    if (layoutObserver) return;
+    var main = document.querySelector("main.page");
+    if (!main) return;
+    layoutObserver = new MutationObserver(function () { scheduleLayout(); });
+    layoutObserver.observe(main, { childList: true });
+  }
+
+  function applyDashboardLayout() {
+    var main = document.querySelector("main.page");
+    if (!main) return;
+    var mode = window.AUTH_MODE || "";
+    if (mode !== "" && mode !== "student" && mode !== "admin" && mode !== "parent") return;
+    var isAdmin = mode === "admin";
+    var isParent = mode === "parent";
+    var $id = function (id) { return document.getElementById(id); };
+    var cardOf = function (id) {
+      var el = $id(id);
+      return el && el.closest ? el.closest(".card") : null;
+    };
+    var cardFor = function (sel) {
+      var el = document.querySelector(sel);
+      return el && el.closest ? el.closest(".card") : null;
+    };
+    function extract(wrapperId) {
+      var w = $id(wrapperId);
+      if (!w) return;
+      Array.prototype.slice.call(w.children).forEach(function (ch) {
+        if (ch.classList && ch.classList.contains("card")) main.appendChild(ch);
+      });
+      if (!w.children.length) w.style.display = "none";
+    }
+    extract("se-extras");
+    extract("ae-extras");
+    extract("pv-extras");
+
+    var kpis = $id("kpis");
+    var keyDates = cardFor("#milestones");
+    var tracks = cardFor("#tracks");
+    var risks = cardFor("#risks");
+    [keyDates, tracks, risks].forEach(function (c) {
+      if (c && c.parentNode !== main) main.appendChild(c);
+    });
+    if (keyDates) keyDates.classList.add("key-dates-spotlight");
+    if (risks) {
+      var riskHeading = risks.querySelector("h2");
+      if (riskHeading) riskHeading.textContent = "Things to pay attention to.";
+    }
+    var prep = cardFor("#gantt");
+    var actions = cardFor("#actions");
+    var summer = $id("summer-card");
+    var transcript = $id("transcript-card");
+    var reminder = $id("reminder-banner");
+    var order = [];
+    function add(el) { if (el && order.indexOf(el) === -1) order.push(el); }
+
+    if (isAdmin) {
+      add(kpis); add(keyDates);
+      add(cardOf("ae-reflection")); add(cardOf("advisor-hours-card")); add(cardOf("ae-log"));
+      add(tracks);
+      add(cardOf("manage-card")); add(cardOf("targets-card")); add(cardOf("ae-kpi"));
+      add(cardOf("pending-card")); add(cardOf("ae-parents"));
+      add(transcript);
+      add(cardOf("wording-card")); add(cardOf("risk-rules-card"));
+      add(prep); add(summer); add(actions); add(risks);
+    } else if (isParent) {
+      add(kpis); add(keyDates); add(reminder);
+      add(cardOf("pv-notes")); add(cardOf("pv-hours")); add(cardOf("pv-log"));
+      add(tracks); add(prep); add(summer); add(transcript); add(risks); add(actions);
+    } else {
+      add(kpis); add(keyDates); add(reminder);
+      add(cardOf("reflection-card")); add(cardOf("hours-card")); add(cardOf("log-card")); add(cardOf("suggest-card"));
+      add(tracks); add(prep); add(summer); add(transcript); add(risks); add(actions);
+    }
+    if (!isAdmin && actions) actions.style.display = "none";
+    var desired = order.filter(Boolean);
+    desired.forEach(function (el) { if (el.parentNode !== main) main.appendChild(el); });
+    var current = Array.prototype.slice.call(main.children).filter(function (el) {
+      return desired.indexOf(el) !== -1;
+    });
+    var same = current.length === desired.length && current.every(function (el, i) { return el === desired[i]; });
+    if (!same) desired.forEach(function (el) { main.appendChild(el); });
+    var grid = main.querySelector(".grid-2");
+    if (grid && !grid.querySelector(".card")) grid.remove();
+  }
+  window.applyDashboardLayout = applyDashboardLayout;
+
   function pickData(raw) {
     if (Array.isArray(raw)) return raw;
     if (raw && Array.isArray(raw.students)) return raw.students;
@@ -837,4 +930,11 @@
       noData();
     }
   })();
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { ensureLayoutObserver(); applyDashboardLayout(); });
+  } else {
+    ensureLayoutObserver();
+    applyDashboardLayout();
+  }
 })();
