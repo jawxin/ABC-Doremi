@@ -841,5 +841,11 @@ Object.assign(window.ZH, {
   "Milestone": "里程碑",
   "Upcoming": "待完成",
   "Completed": "已完成",
-  "Changes save automatically to this student.": "更改会自动保存到该学生。"
+  "Changes save automatically to this student.": "更改会自动保存到该学生。",
+  "edit content · mark completed · completed milestones move to Past milestones": "编辑内容 · 标记完成 · 已完成的里程碑会移动到“过往里程碑”",
+  "Add milestone": "添加里程碑",
+  "+ Add milestone": "+ 添加里程碑",
+  "New milestone": "新里程碑",
+  "Delete this milestone?": "确定删除此里程碑吗？",
+  "Color": "颜色"
 });
