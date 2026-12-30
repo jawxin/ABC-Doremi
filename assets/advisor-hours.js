@@ -8,6 +8,23 @@
   }
   var COLORS = ["blue", "purple", "green", "amber", "red", "teal", "gray"];
   var STATUSES = ["active", "paused", "completed"];
+  var CATEGORIES = [
+    "Academic", "Art", "Athletics", "Community Service/Volunteer", "Cultural", "Dance",
+    "Debate/Speech", "Environmental", "Family responsibilities", "Foreign Language", "Hobby",
+    "Internship", "Journalism/Publishing", "Music", "Religious", "Research", "Robotics",
+    "School Spirit", "Science/Math", "Social Justice", "Student government/Politics",
+    "Theater/Drama", "Other"
+  ];
+  var CATEGORY_COLORS = {
+    "Academic": "blue", "Art": "purple", "Athletics": "red", "Community Service/Volunteer": "teal",
+    "Cultural": "purple", "Dance": "purple", "Debate/Speech": "amber", "Environmental": "green",
+    "Family responsibilities": "gray", "Foreign Language": "blue", "Hobby": "amber",
+    "Internship": "teal", "Journalism/Publishing": "blue", "Music": "purple", "Religious": "gray",
+    "Research": "green", "Robotics": "teal", "School Spirit": "amber", "Science/Math": "green",
+    "Social Justice": "teal", "Student government/Politics": "purple", "Theater/Drama": "purple",
+    "Other": "gray"
+  };
+  function autoColor(cat) { return CATEGORY_COLORS[cat] || "gray"; }
   var miniBtn = "font-size:11px;padding:5px 10px;border:1px solid #d0d7e3;border-radius:7px;background:#fff;color:#1f3a5f;cursor:pointer;";
 
   window.initAdvisorHours = function (email, data) {
@@ -69,10 +86,14 @@
       var rows = acts.map(function (a) {
         var colorOpts = COLORS.map(function (c) { return '<option value="' + c + '"' + (a.color === c ? ' selected' : '') + '>' + c + '</option>'; }).join("");
         var statusOpts = STATUSES.map(function (s) { return '<option value="' + s + '"' + (a.status === s ? ' selected' : '') + '>' + s + '</option>'; }).join("");
+        var cat = a.category || "Other";
+        var catList = CATEGORIES.slice();
+        if (catList.indexOf(cat) === -1) catList.push(cat);
+        var catOpts = catList.map(function (c) { return '<option value="' + esc(c) + '"' + (cat === c ? " selected" : "") + '>' + esc(c) + '</option>'; }).join("");
         return '<tr data-id="' + esc(a.id) + '">' +
           '<td><input type="number" class="hours-input manage-input" data-id="' + esc(a.id) + '" data-field="sort" value="' + (Number(a.sort) || 0) + '" style="width:38px"></td>' +
           '<td><input class="hours-input manage-input" data-id="' + esc(a.id) + '" data-field="name" value="' + esc(a.name) + '" style="width:120px"></td>' +
-          '<td><input class="hours-input manage-input" data-id="' + esc(a.id) + '" data-field="category" value="' + esc(a.category || "") + '" style="width:80px"></td>' +
+          '<td><select class="manage-input" data-id="' + esc(a.id) + '" data-field="category" style="font-size:11px;padding:3px;border:1px solid #d0d7e3;border-radius:6px;max-width:170px">' + catOpts + '</select></td>' +
           '<td><select class="manage-input" data-id="' + esc(a.id) + '" data-field="color" style="font-size:11px;padding:3px;border:1px solid #d0d7e3;border-radius:6px">' + colorOpts + '</select></td>' +
           '<td><input type="number" min="0" step="0.5" class="hours-input manage-input" data-id="' + esc(a.id) + '" data-field="weekly_target" value="' + (Number(a.weekly_target) || 0) + '" style="width:48px"></td>' +
           '<td><input type="number" min="1" max="53" class="hours-input manage-input" data-id="' + esc(a.id) + '" data-field="start_week" value="' + (Number(a.start_week) || 1) + '" style="width:38px"></td>' +
@@ -177,8 +198,32 @@
       if (!act) return;
       var val = el.value;
       if (el.type === "number") val = val === "" ? 0 : Number(val);
+      if (field === "weekly_target" && val < 0) { val = 0; el.value = "0"; }
+      if ((field === "start_week" || field === "end_week") && (val < 1 || val > 53)) {
+        val = field === "start_week" ? 1 : 53;
+        el.value = String(val);
+      }
       var upd = {}; upd[field] = val;
       act[field] = val;
+      if (field === "category") {
+        act.color = autoColor(val);
+        upd.color = act.color;
+      }
+      var shouldAutofill = field === "weekly_target" || field === "start_week" || field === "end_week";
+      if (shouldAutofill) {
+        var sw = Math.max(1, Math.min(53, Number(act.start_week) || 1));
+        var ew = Math.max(1, Math.min(53, Number(act.end_week) || 53));
+        var wt = Number(act.weekly_target) || 0;
+        var targetRows = [];
+        for (var w = 1; w <= 53; w++) {
+          var tv = (w >= sw && w <= ew) ? wt : 0;
+          targetsMap[M.key(id, w)] = tv;
+          targetRows.push({ student_email: email.toLowerCase(), activity_id: id, week: w, target: tv });
+        }
+        sb.from("activity_targets").upsert(targetRows, { onConflict: "activity_id,week" }).then(function (res) {
+          if (res.error) console.error("target autofill save failed", res.error);
+        });
+      }
       sb.from("activities").update(upd).eq("id", id).then(function (res) {
         if (res.error) { console.error("activity save failed", res.error); el.style.borderColor = "#be3c3c"; }
         else { el.style.borderColor = ""; }
@@ -191,7 +236,7 @@
         var maxSort = 0;
         activities.forEach(function (a) { maxSort = Math.max(maxSort, Number(a.sort) || 0); });
         sb.from("activities").insert({
-          student_email: email.toLowerCase(), name: "New activity", category: "", color: "blue",
+          student_email: email.toLowerCase(), name: "New activity", category: "Other", color: "gray",
           status: "active", weekly_target: 0, start_week: 1, end_week: 53,
           description: "", next_milestone: "", sort: maxSort + 1
         }).then(function (res) {
