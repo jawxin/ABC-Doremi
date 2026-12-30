@@ -629,6 +629,10 @@
     var isAdmin = mode === "admin";
     var isParent = mode === "parent";
     var $id = function (id) { return document.getElementById(id); };
+    var milestoneEl = $id("next-milestone");
+    var deadlineEl = $id("next-deadline");
+    if (milestoneEl && milestoneEl.parentNode) milestoneEl.parentNode.classList.add("hs-widget", "hs-widget-milestone");
+    if (deadlineEl && deadlineEl.parentNode) deadlineEl.parentNode.classList.add("hs-widget", "hs-widget-deadline");
     var cardOf = function (id) {
       var el = $id(id);
       return el && el.closest ? el.closest(".card") : null;
